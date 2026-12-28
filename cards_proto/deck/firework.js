@@ -1,0 +1,91 @@
+// 推煙火（共用，建築）：路中間掉下一車大煙火，哪邊的人多，車子就往對面走，推到誰家就在誰家炸開。60 秒沒人推、或放了 120 秒還沒推到，就熄掉。
+// 兩邊的副官都會自己派幾個閒著的人去推；想推快一點就多派人（出擊走同一條路，經過的人會順手推）。車子打不壞。
+// 破法：多派人把它推回去，推回他家一樣會炸。場上一次只有一車。
+(function (root) {
+  const DECK = typeof module !== 'undefined' ? require('./index.js') : root.DECK, { R, U, B, D, W, H, DM, hyp, clamp } = DECK;
+  const T = { cost: 200, drop: 3, near: 105, slow: 20, per: 6, fast: 50, hurry: 45, idle: 60, life: 120, end: 78, crew: [4, 9], share: 0.6, help: 230, seek: 460, zone: 165, side: 0.45, men: 80, run: 12, call: 20, win: 2, most: 4, part: 0.3, siege: 380, more: [4, 6] }, power = [1050, 1400, 1800, 2400];
+  const LANE = ['上路', '中路', '下路'];
+  const live = (g, o) => g.blds.filter(b => b.o === o && B[b.k].base && !b.dead), len = L => { let n = 0; for (let i = 1; i < L.length; i++) n += hyp(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]); return n; };
+  const out = (g, b, x, y) => { const d = hyp(x - b.x, y - b.y) || 1; return R.freeNear(g, b.x + (x - b.x) / d * 44, b.y + (y - b.y) / d * 44); }, road = (g, x, y, b) => { const q = out(g, b, x, y); return R.path(g, x, y, q.x, q.y); }; // 從這裡走到那座基地門口
+  const near = (g, L, x, y) => { let best = null, bs = 1e9; for (const b of L) { const l = road(g, x, y, b), n = len(l); if (n < bs) { bs = n; best = { b, l, n }; } } return best; };
+  const smooth = (g, L) => { let l = L; for (let k = 0; k < 3; k++) l = l.map((p, i) => { if (!i || i === l.length - 1) return p; const q = [(l[i - 1][0] + p[0] * 2 + l[i + 1][0]) / 4, (l[i - 1][1] + p[1] * 2 + l[i + 1][1]) / 4]; return g.block[R.cellOf(q[0], q[1])] ? p : q; }); return l; };
+  const at = (L, s) => { for (let i = 1; i < L.length; i++) { const d = hyp(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]); if (s <= d || i === L.length - 1) { const v = d ? clamp(s / d, 0, 1) : 0; return { x: L[i - 1][0] + (L[i][0] - L[i - 1][0]) * v, y: L[i - 1][1] + (L[i][1] - L[i - 1][1]) * v, dx: (L[i][0] - L[i - 1][0]) / (d || 1), dy: (L[i][1] - L[i - 1][1]) / (d || 1) }; } s -= d; } return { x: L[0][0], y: L[0][1], dx: 1, dy: 0 }; };
+  const lane = (S, i) => { // 這條路的正中間：到兩家一樣遠。他的基地只算看過的（沒看過就當作推去主基地）
+    const { g, o, X } = S, w = X.lanes()[i].way, seen = [...S.p.ghosts.values()].filter(b => B[b.k].base), foe = seen.length ? seen : [{ ...S.P.away, k: 'hq' }], a = near(g, live(g, o), w.x, w.y), z = near(g, foe, w.x, w.y); if (!a || !z || a.n > 1e8 || z.n > 1e8) return null; const l = [...a.l.slice().reverse(), ...z.l.slice(1)], n = len(l), m = at(l, n / 2), s = g.sites.find(q => q.cx === z.b.cx && q.cy === z.b.cy); return { x: m.x, y: m.y, n, b: z.b, name: s && !s.main ? s.name : '主基地' };
+  };
+  const cart = g => { const Z = g.dk.by.firework; return Z && Z.q; };
+  DECK.U.firework = { name: '煙火', cost: 0, supply: 0, hit: { gun: 1, fast: 1, art: 1, wrk: 0.6, bld: 1 }, good: [], sight: 0, r: 1, range: 0, spd: 0, like: 'gun', hp: 1 }; // 只給炸開的傷害計算用，不會有這種兵
+  DECK.add({
+    id: 'firework', name: '推煙火', type: 'build', race: null, cost: T.cost, sz: power,
+    line: '人多的那邊推，推到誰家誰家炸', beat: '多派人把它推回去，換他家炸',
+    when: S => (cart(S.g) || S.T < 45 ? 0 : S.danger || S.army.length < 5 ? 0.2 : 1.1), ok: S => !cart(S.g),
+    want: S => (S.danger || S.army.length < 6 ? 0.5 : 2 + Math.min(1, S.army.length / 20) + (S.V > S.kn ? 0.5 : -0.3)),
+    pins(S) { return [0, 1, 2].map(i => { const q = lane(S, i); return q && { no: i + 1, w: q.n - (q.b.k === 'exp' ? 500 : 0), lane: i, x: q.x, y: q.y, name: LANE[i], what: `推到他的${q.name}`, more: `要推 ${Math.round(q.n / 2 / 42)} 秒` }; }).filter(Boolean); },
+    place(S, pt) { return null; },
+    buy(S, to) {
+      const { g, o } = S, i = to && to.x != null ? S.X.laneOf(to.y) : 1, q = lane(S, i) || lane(S, 1); if (!q) return '這條路放不下'; const e = DECK.pay(g, o, T.cost); if (e) return e; const Z = DECK.st(g, 'firework'), p = R.freeNear(g, q.x, q.y); Z.q = { o, x: p.x, y: p.y, t0: g.t, t: g.t + T.drop, v: 0, idle: 0, n: [0, 0], power: S.v || 1400, off: [0, 0] }; lay(g, Z.q); DECK.say(g, o, 'info', '煙火三秒後掉在路中間，副官會派人去推', q.x, q.y); DECK.say(g, 1 - o, 'alarm', '他放了一車煙火，推到誰家就炸誰家', q.x, q.y); return null;
+    },
+    pace: (g, u) => (u.card === 'firework' && u.haste ? u.haste : 1),
+    drive(g, u, dt) { // 推車的人：沒敵人就貼著車走，有敵人就照平常的打；玩家另外下了命令（隊伍變了）就放手
+      const q = cart(g); if (!q || u.sq !== 'cart') { drop(u, q); return false; } u.mic = null; const e = u.tgt && g.byId.get(u.tgt), hot = (e && !e.dead) || g.t - (u.hurtT ?? -99) < 1.2; if (!hot && (u.lookT || 0) <= g.t) { u.lookT = g.t + 0.3; const z = R.acquire(g, u, Math.max(R.rangeOf(g, u) + 25, 120)); if (z && !z.b) { u.tgt = z.id; u.acq = 0.3; } }
+      if (u.tgt) { if (u.ord.t !== 'amove' || hyp(u.ord.x - q.x, u.ord.y - q.y) > 50) u.ord = { t: 'amove', x: q.x, y: q.y, gx: q.x, gy: q.y }; u.haste = false; return false; }
+      const s = u.o === 0 ? -1 : 1, d = at(q.l, q.s), k = u.slot || 0, r = 30 + (k > 4 ? 18 : 0), a = DM.atan2(d.dy * s, d.dx * s) + ((k % 5) - 2) * 0.5, x = q.x + DM.cos(a) * r, y = q.y + DM.sin(a) * r, m = hyp(x - u.x, y - u.y); u.haste = m > 45 ? (m < 200 ? 1.5 : 1.25) : 0; if (m > 5) R.moveTo(g, u, x, y, dt); else u.ang = DM.atan2(q.y - u.y, q.x - u.x); return true;
+    },
+    step(g, dt, Z) {
+      const q = Z.q; if (!q || g.t < q.t) return; if (!q.down) { q.down = true; R.fx(g, { k: 'blast', x: q.x, y: q.y, r: 1, life: 0.1 }); }
+      if (g.tick % 15 === 0) { if (!g.byId.has(q.b[0]) || !g.byId.has(q.b[1])) lay(g, q); crew(g, q, 0); crew(g, q, 1); }
+      if (g.tick % 5 === 0) q.n = [0, 1].map(o => DECK.men(g, o, q.x, q.y, T.near).filter(u => !u.fly && !u.held && !(u.stun > g.t) && u.card !== 'duel').length);
+      const d = q.n[0] - q.n[1], v = d ? Math.sign(d) * Math.min(T.fast, T.slow + T.per * Math.abs(d)) * Math.min(1.6, 1 + (g.t - q.t) / T.hurry * 0.3) : 0; /* 引線越燒越短，車越推越快：才會有結果 */ q.v += clamp(v - q.v, -60 * dt, 60 * dt); if (d) q.idle = 0; else q.idle += dt; q.left = Math.max(0, Math.min(T.idle - q.idle, q.t + T.life - g.t)); q.s = clamp(q.s + q.v * dt, 0, q.L); const p = at(q.l, q.s); q.x = p.x; q.y = p.y;
+      if (q.left <= 0) { Z.q = null; Z.fizz = { x: q.x, y: q.y, t: g.t }; for (const u of g.units) if (u.card === 'firework') drop(u); for (const o of [0, 1]) DECK.say(g, o, 'info', '煙火燒完，熄掉了', q.x, q.y); return; }
+      if (q.s <= T.end || q.s >= q.L - T.end) boom(g, Z, q, q.s <= T.end ? 0 : 1);
+    },
+    hots: { fw_push: { slot: 2, nope: '車已經不在了' } },
+    acts(S) { // 車在場上：上排多一顆「多派人去推」，車往我們家來就變成「去把車推回去」。只抽剛好推得贏的人數（gang），其他人照樣做原本的事
+      const { g, o, P } = S, q = cart(g); if (!q || !q.down || !q.l || (q.call && q.call[o] > g.t)) return null; const f = 1 - o, a = have(g, q, o), b = q.n[f], big = siege(S), L = gang(g, q, o, big), n = L.length; if (!n || a + n <= b) return null; /* 人夠了、或去了也推不過：不出 */
+      const left = o ? q.L - q.s : q.s, sp = o ? q.v : -q.v, eta = Math.max(1, Math.round(Math.max(...L.map(u => hyp(u.x - q.x, u.y - q.y) * 1.2 / (U[u.k].spd * 1.25))))), ours = left < q.L * 0.5 && (sp > 4 || b > a); if (ours && sp > 4 && (left - T.end) / sp < eta * 0.8) return null; /* 走到之前就炸了 */ const foe = Math.max(S.kn, S.V * 0.7, DECK.sum(S.foes.filter(u => hyp(u.x - q.x, u.y - q.y) < 300))), w = S.danger || P.door() ? 1.9 : S.V / Math.max(1, foe) < 0.75 ? 2.2 : ours ? 4.2 : a <= b ? 4.1 : 2.6;
+      return [{ id: 'fw_push', w, name: ours ? '去把車推回去' : '多派人去推', line: () => `${big ? '抽 ' : ''}${n} 個去推，約 ${eta} 秒：${a} 比 ${b} 變 ${a + n} 比 ${b}`, can: () => cart(g) === q, run: () => call(g, q, o, L) }];
+    },
+    icon(c, T2) { c.save(); c.translate(0, 20); c.scale(2.5, 2.5); wagon(c, T2, 0); c.restore(); for (const [x, y, f, r] of [[-44, -42, '#ffd23c', 17], [42, -46, '#ff7ad1', 19], [2, -62, '#7ff5e4', 13]]) burst(c, x, y, r, f, 9, 3.4); },
+    ground(T2, g) { const q = cart(g); if (!q || !q.l) return; const c = T2.c, us = T2.us; c.save(); c.lineCap = 'round'; for (const [f, w] of [['#24152266', 7], ['#ffe08acc', 3]]) { c.strokeStyle = f; c.lineWidth = w; c.setLineDash([2, 13]); c.beginPath(); q.l.forEach((p, i) => { const [x, y] = T2.V(p[0], p[1]); c[i ? 'lineTo' : 'moveTo'](x, y); }); c.stroke(); } c.setLineDash([]); c.restore(); // 虛線：車子會走的路
+      if (q.down && Math.abs(q.v) > 4) { const s = Math.sign(q.v), f = s > 0 ? '#5fb0ff' : '#ff6b6b'; for (let i = 1; i < 4; i++) { const p = at(q.l, clamp(q.s + s * (34 + i * 17 + (T2.still ? 0 : (T2.t * 30) % 17)), 0, q.L)), [x, y] = T2.V(p.x, p.y), a = T2.VA(Math.atan2(p.dy * s, p.dx * s)); c.save(); c.translate(x, y); c.rotate(a); c.globalAlpha = 1 - i * 0.2; T2.A.line(c, '#241522', 7 * us, -4 * us, -7 * us, 4 * us, 0, -4 * us, 7 * us); T2.A.line(c, f, 4 * us, -4 * us, -7 * us, 4 * us, 0, -4 * us, 7 * us); c.restore(); } } },
+    tall(T2, g, L) { const q = cart(g); if (!q || !q.down) return; const [x, y] = T2.V(q.x, q.y); L.push({ y: y + 6, f() { const c = T2.c, k = T2.us * 1.35; T2.A.el(c, x + 4, y + 9 * k, 22 * k, 10 * k, '#3d211c77'); c.save(); c.translate(x, y - 4 * k); c.scale(k, k); if (!T2.still && Math.abs(q.v) > 4) c.rotate(Math.sin(T2.t * 12) * 0.03); wagon(c, T2, T2.t); c.restore(); } }); },
+    top(T2, g) {
+      const Z = g.dk.by.firework; if (!Z) return; const c = T2.c, us = T2.us, q = Z.q; if (q) { const [x, y] = T2.V(q.x, q.y); if (!q.down) { const v = 1 - (q.t - g.t) / T.drop; T2.shade(x, y, 46, v); T2.text(String(Math.ceil(q.t - g.t)), x, y + 10, 28, '#fff', '#1e111e'); if (q.t - g.t < 0.35) { c.save(); c.translate(x, y - (q.t - g.t) / 0.35 * 420); c.scale(1.35 * us, 1.35 * us); wagon(c, T2, 0); c.restore(); } }
+        else { const h = y - 80 * us, a = q.n[0], b = q.n[1]; if ((a || b) && !(q.left < 15)) { const w = 27; T2.A.box(c, x - w - 3, h - 13, w * 2 + 6, 25, '#241522', 7); T2.A.box(c, x - w, h - 10, w - 1, 19, '#2f7fd6', 5); T2.A.box(c, x + 1, h - 10, w - 1, 19, '#c9414a', 5); T2.text(String(a), x - w / 2, h + 6, 17, '#fff'); T2.text(String(b), x + w / 2, h + 6, 17, '#fff'); } else T2.ring(x, h, 14, q.left / (q.left < 15 ? 15 : T.idle), '#ffd36b', String(Math.ceil(q.left ?? T.idle))); const v = q.v > 4 ? '我們在推' : q.v < -4 ? '他們在推' : a && a === b ? '一樣多，推不動' : a || b ? '' : '沒人推，快熄了'; if (v) T2.plate(v, x, h - 35, 13, q.v > 4 ? '#bfe0ff' : q.v < -4 ? '#ffb0a0' : '#ffe08a'); } }
+      if (Z.boom && g.t - Z.boom.t < 3.2) { const t = g.t - Z.boom.t, [x, y] = T2.V(Z.boom.x, Z.boom.y); if (t < 0.25) { c.globalAlpha = 1 - t * 4; T2.A.el(c, x, y, 190, 190, '#fff6d8'); c.globalAlpha = 1; } for (let i = 0; i < 13; i++) { const s = (t - i * 0.17) / 0.9; if (s < 0 || s > 1) continue; const a = i * 2.4, r = i ? 34 + (i * 37) % 92 : 0; c.globalAlpha = 1 - s * s; burst(c, x + Math.cos(a) * r, y - 20 + Math.sin(a) * r * 0.8, (i ? 46 : 100) * Math.sqrt(s), ['#ffd23c', '#ff7ad1', '#7ff5e4', '#ff6b6b', '#b6f26a'][i % 5], 14, i ? 5 : 9); c.globalAlpha = 1; } T2.text(Z.boom.o ? '在他家炸開了！' : '在我們家炸開了', x, y - 118 - t * 8, 25, Z.boom.o ? '#ffe45c' : '#ffb0a0', '#1e111e'); }
+      if (Z.fizz && g.t - Z.fizz.t < 1) { const [x, y] = T2.V(Z.fizz.x, Z.fizz.y), s = g.t - Z.fizz.t; c.globalAlpha = 1 - s; T2.text('熄掉了', x, y - 20 - s * 20, 18, '#ddd', '#1e111e'); c.globalAlpha = 1; }
+    },
+    mini(dot, V, px, g, clock) { const q = cart(g); if (!q) return; const [x, y] = V(q.x, q.y); dot(x, y, 4.6 * px, '#1b101b'); dot(x, y, 3.4 * px, clock % 0.6 < 0.3 ? '#ffd23c' : '#ff7ad1'); },
+  });
+  function lay(g, q) { const a = near(g, live(g, 0), q.x, q.y), z = near(g, live(g, 1), q.x, q.y); if (!a || !z) { q.b = [0, 0]; return; } q.b = [a.b.id, z.b.id]; const l = smooth(g, [...a.l.slice().reverse(), ...z.l.slice(1)]); let bs = 1e9, s = 0, n = 0; for (let i = 0; i < l.length; i++) { if (i) n += hyp(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); const d = hyp(l[i][0] - q.x, l[i][1] - q.y); if (d < bs) { bs = d; s = n; } } q.l = l; q.L = n; q.s = s; } // 鋪路：左邊最近的基地 → 車 → 右邊最近的基地
+  function siege(S) { const O = S.P.out(); return O.length > 2 && S.g.blds.some(b => b.o !== S.o && B[b.k].base && !b.dead && O.filter(u => hyp(u.x - b.x, u.y - b.y) < T.siege).length > 2); } // 主力有三個以上在他的基地旁邊：正在拆
+  const have = (g, q, o) => Math.max(q.n[o], g.units.filter(u => u.o === o && u.card === 'firework' && !u.dead).length); // 現在有幾個人在推（含正在走過去的）
+  function gang(g, q, o, big) { // 抽誰：比對方多 win 個就好，最多 most 個；主力正在拆他的基地（big）就抽 4～6 個，推得快，其他人繼續打。離煙火最近的先，主力最多抽三成，不會把整隊帶走
+    let need = q.n[1 - o] + T.win - have(g, q, o); if (need <= 0) return []; need = big ? clamp(need, T.more[0], T.more[1]) : Math.min(T.most, need); let left = Math.floor(g.units.filter(u => u.o === o && u.sq === 'atk' && !u.dead).length * T.part);
+    const wall = u => { const e = u.tgt && g.byId.get(u.tgt); return !!e && !U[e.k] && g.t - (u.hurtT ?? -99) > 1; }, d = u => hyp(u.x - q.x, u.y - q.y); /* 正在打人的不動；只是在拆房子、沒挨打的可以抽 */
+    return g.units.filter(u => u.o === o && u.k !== 'wrk' && !u.dead && ((u.sq || 'def') === 'def' || u.sq === 'atk') && !u.post && !u.card && !u.air && !u.hide && !u.fly && !u.held && !u.raw && !u.until && !u.tour && !u.sit && !U[u.k].raider && !(u.stun > g.t) && (!DECK.busy(g, u) || (big && wall(u))) && d(u) > T.near).map(u => [d(u), u]).sort((x, y) => x[0] - y[0] || x[1].id - y[1].id).map(z => z[1]).filter(u => u.sq !== 'atk' || left-- > 0).slice(0, need);
+  }
+  function call(g, q, o, L) { // 玩家按的：按鈕上寫的那幾個去推
+    if (cart(g) !== q) return '車已經不在了'; L = L.filter(u => !u.dead && !u.card); if (!L.length) return '沒有人可以派'; q.call = q.call || [0, 0]; q.call[o] = g.t + T.call; q.off[o] = 0;
+    const mine = g.units.filter(u => u.o === o && u.card === 'firework' && !u.dead); for (const u of L) { take(u, u.sq || 'def'); mine.push(u); } DECK.lent(g, o); slot(mine); g.p[o].stats.push2 = (g.p[o].stats.push2 || 0) + 1; return null;
+  }
+  function take(u, sq) { u.sq0 = sq; u.fw0 = { x: u.x, y: u.y, fwd: !!u.fwd, post: !!u.post }; u.sq = 'cart'; u.card = 'firework'; u.mic = u.leg = u.cv = u.ret = null; u.post = u.fwd = false; u.tgt = null; }
+  function drop(u, q) { const was = u.sq0, w = u.fw0; u.card = null; u.haste = false; if (u.sq === 'cart') { u.sq = was || 'def'; u.on = was === 'atk'; if (w && was !== 'atk') { u.fwd = w.fwd; u.post = w.post; u.ord = { t: 'amove', x: w.x, y: w.y, gx: w.x, gy: w.y }; } /* 回原來的隊伍和位置：主力的歸隊跟上去，其他的走回本來站的地方 */ } else if (q) q.off[u.o] = 1e9; u.sq0 = u.fw0 = null; u.wp = null; } // 放手。玩家叫走的：off 先記著，下面換成 12 秒內不再派
+  function crew(g, q, o) { // 副官派誰去推：擺的人一定派；另一邊等車子往自己家走了才派。打不過就先退
+    if (q.off[o] === 1e9) q.off[o] = g.t + T.run; const mine = g.units.filter(u => u.o === o && u.card === 'firework' && !u.dead), left = o ? q.L - q.s : q.s, see = R.sees(g, o, q.x, q.y), E = see ? DECK.men(g, 1 - o, q.x, q.y, 260) : [], al = g.p[o].alert, sos = al && g.t - al.t < 2 && live(g, o).some(b => hyp(b.x - al.x, b.y - al.y) < 260) && left > 300;
+    const A = DECK.men(g, o, q.x, q.y, 260); if (mine.length && !(q.call && q.call[o] > g.t) && (sos || (E.length && DECK.sum(E) > DECK.sum(A) * 1.8 && A.length && left > 240))) { for (const u of mine) drop(u); q.off[o] = g.t + T.run; return; } if (g.t < q.off[o] || sos) return;
+    const free = u => !u.card && !u.air && !u.hide && !u.fly && !u.held && !u.raw && !u.until && !u.tour && !u.sit && !U[u.k].raider && !(u.stun > g.t) && !DECK.busy(g, u), L = g.units.filter(u => u.o === o && u.k !== 'wrk' && !u.dead && free(u)), add = (u, sq) => { take(u, sq); mine.push(u); };
+    for (const u of L) if (u.sq === 'atk' && hyp(u.x - q.x, u.y - q.y) < 150 && mine.length < T.crew[1]) { add(u, 'atk'); DECK.lent(g, o); } /* 主力走過去：順手推 */ if (q.o !== o && left > q.L * T.side) { slot(mine); return; }
+    const home = L.filter(u => (u.sq || 'def') === 'def'), all = g.units.filter(u => u.o === o && u.k !== 'wrk' && !u.dead && ((u.sq || 'def') === 'def' || u.card === 'firework')).length, want = Math.min(clamp((see ? E.length : 3) + 2, T.crew[0], T.crew[1]), left < 420 ? 99 : Math.floor(all * T.share)); home.sort((a, b) => hyp(a.x - q.x, a.y - q.y) - hyp(b.x - q.x, b.y - q.y) || a.id - b.id); let n0 = mine.length; for (const u of home) { if (mine.length >= want) break; add(u, 'def'); } if (mine.length > n0 && !q['told' + o]) { q['told' + o] = true; DECK.say(g, o, 'info', o === q.o ? `派 ${mine.length} 個去推煙火` : `煙火往我們家來了，派 ${mine.length} 個去推回去`, q.x, q.y); } slot(mine);
+  }
+  function slot(L) { L.forEach((u, i) => { u.slot = i; }); }
+  function boom(g, Z, q, s) { // 在 s 這一家炸開
+    Z.q = null; Z.boom = { x: q.x, y: q.y, t: g.t, o: s }; for (const u of g.units) if (u.card === 'firework') drop(u); const b0 = g.byId.get(q.b[s]), x = b0 ? (q.x + b0.x) / 2 : q.x, y = b0 ? (q.y + b0.y) / 2 : q.y, src = { b: false, o: 1 - s, k: 'firework', id: 0, x, y }; g.p[1 - s].stats.fire = (g.p[1 - s].stats.fire || 0) + 1; R.fx(g, { k: 'boom', x, y, r: 90, o: s, life: 1 });
+    for (const b of g.blds.slice()) if (b.o === s && !b.dead && hyp(b.x - x, b.y - y) < T.zone) R.damage(g, src, b, b === b0 ? q.power : q.power * T.side); for (const u of g.units) if (u.o === s && !u.dead && !u.air && !u.hide && !u.fly && hyp(u.x - x, u.y - y) < T.zone) R.damage(g, src, u, T.men); DECK.say(g, 1 - s, 'good', '煙火在他家炸開了', x, y); DECK.say(g, s, 'alarm', '煙火在我們家炸開了', x, y);
+  }
+  function burst(c, x, y, r, f, n, w) { c.save(); c.strokeStyle = f; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i < n; i++) { const a = i / n * 6.283; c.moveTo(x + Math.cos(a) * r * 0.45, y + Math.sin(a) * r * 0.45); c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.stroke(); c.restore(); }
+  function wagon(c, T2, t) { // 木頭推車，上面綁三支大沖天炮，引線一直冒火花
+    const { A } = T2, dk = '#241522'; for (const [x, h, f, g2] of [[-9, 26, '#ff6b6b', '#ffd23c'], [9, 26, '#37c2ae', '#fff4ec'], [0, 33, '#ff7ad1', '#ffe45c']]) { A.box(c, x - 6, -h + 4, 12, h, dk, 3); A.box(c, x - 4.6, -h + 5.4, 9.2, h - 2, f, 2); A.box(c, x - 4.6, -h + 12, 9.2, 3.4, g2, 0); A.box(c, x - 4.6, -h + 19, 9.2, 3.4, g2, 0); A.poly(c, dk, x - 8, -h + 6, x, -h - 9, x + 8, -h + 6); A.poly(c, g2, x - 5.2, -h + 4.4, x, -h - 5.6, x + 5.2, -h + 4.4); }
+    A.box(c, -20, 0, 40, 11, dk, 3); A.box(c, -18.4, 1.6, 36.8, 7.8, '#c98a4a', 2); A.line(c, '#8a5a2c', 1.6, -17, 5.5, 17, 5.5); for (const x of [-12, 12]) { A.el(c, x, 13, 7.4, 7.4, dk); A.el(c, x, 13, 5.6, 5.6, '#b9793f'); A.el(c, x, 13, 2, 2, dk); } A.line(c, dk, 2.4, 14, 0, 20, -8, 25, -7); const s = t ? 2.6 + Math.sin(t * 30) * 1.2 : 3; A.el(c, 25.5, -7.5, s + 1.4, s + 1.4, '#ff9d2e'); A.el(c, 25.5, -7.5, s, s, '#fff3a0');
+  }
+})(this);

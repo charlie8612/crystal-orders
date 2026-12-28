@@ -1,0 +1,3 @@
+// 挑示範：node demoseed.js 起 迄 [對手]：示範副官在哪些種子贏、多久、繞後殺多少工兵
+const K=require('./cards.js'),PL=require('./plan.js'),R=require('../rts_proto/sim.js'),F=require('./foe.js'),PK=require('./pick.js'),DM=require('./demo.js');const [,,a,b,st]=process.argv;
+for(let s=+a;s<+b;s++){const g=R.make(s,'normal'),P=PL.make(g,0),E=PL.make(g,1),X=PK.make(g,P),A=F.make(g,E,{diff:DM.DEMO.diff,style:st||DM.DEMO.foe}),M=DM.make(g,P,X);while(!g.over&&g.t<600){M.think(1/30);A.think(1/30);P.tick(1/30);E.tick(1/30);P.news=[];E.news=[];R.step(g,1/30);X.tick(1/30)}const duo=X.log.filter(q=>q.id==='duo'||q.id==='slip').length;console.log(s,g.over||'平手',g.t.toFixed(0)+'秒','選',X.log.length,'分兵',duo,'殺工兵',g.p[0].stats.wk||0,'損',g.p[0].stats.lost,'換',g.p[0].stats.killValue)}

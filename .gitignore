@@ -1,0 +1,3 @@
+node_modules/
+*.log
+cards_proto/replay/shots/

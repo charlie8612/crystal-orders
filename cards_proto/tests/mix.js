@@ -1,0 +1,9 @@
+// D8 混編會戰：同樣的兵，一邊有副官的微操、一邊只有「走過去打」。四種組合各打 N 場。
+// 及格線：有微操的合計至少贏一半，剩下的兵力總和要比對面多（基準 v0.9，12 場一種：混編 10、槍兵多 6、車多 5、砲多 9，合計 30/48；一場一場差很多，所以線訂在一半）。
+const { C, note, end, game, world } = require('./lib.js'), { K, R, U, PL } = game(), N = +(process.env.N || 12), MIX = { 混編: { gun: 8, fast: 4, art: 2 }, 槍兵多: { gun: 12, fast: 3 }, 車多: { gun: 4, fast: 7 }, 砲多: { gun: 8, art: 3 } };
+let win = 0, tot = 0, A = 0, Z = 0; for (const n in MIX) { let w1 = 0, a = 0, z = 0; for (let s = 1; s <= N; s++) {
+  const w = world(s * 7 + 3, { deaf: true }), { g, P, E } = w; g.p.forEach(p => { p.gold = 0; }); const mk = (o, x) => { let i = 0; x += (g.rand() - 0.5) * 160; const y = R.H / 2 + (g.rand() - 0.5) * 160; for (const k in MIX[n]) for (let j = 0; j < MIX[n][k]; j++, i++) { const f = R.freeNear(g, x + (i % 4) * 18 * (o ? 1 : -1), y - 60 + Math.floor(i / 4) * 24), u = R.spawn(g, o, k, f.x, f.y); u.sq = 'atk'; u.on = true; } }; mk(0, R.W / 2 - 330); mk(1, R.W / 2 + 330);
+  P.G.atk.st = 'home'; P.march({ x: R.W / 2, y: R.H / 2 }, { x: R.W / 2 + 500, y: R.H / 2 }, 0, false, 'push'); P.hold(60); R.order(g, 1, E.army().map(u => u.id), R.W / 2 - 300, R.H / 2, 'amove', { loud: true });
+  for (let i = 1; i < 1200 && P.army().length && E.army().length; i++) { P.tick(1 / 30); P.news = []; if (i % 45 === 0) { const q = P.army()[0]; R.order(g, 1, E.army().filter(u => u.ord.t === 'idle').map(u => u.id), q.x, q.y, 'amove', { loud: true }); } for (const u of E.army()) u.mic = null; R.step(g, 1 / 30); }
+  const hp = o => g.units.filter(u => u.o === o && u.k !== 'wrk' && !u.dead).reduce((q, u) => q + U[u.k].cost * u.hp / u.max, 0), x = hp(0), y = hp(1); if (x > y) w1++; a += x; z += y; } win += w1; tot += N; A += a; Z += z; note(`${n}：微操贏 ${w1}/${N}，剩 ${Math.round(a / N)} 對 ${Math.round(z / N)}`); }
+C('D8 同樣的兵，有微操的一方比較會贏（合計至少一半）', win >= tot * 0.5, [win, tot]); C('D8 有微操的一方剩比較多', A > Z, [Math.round(A / tot), Math.round(Z / tot)]); end();
