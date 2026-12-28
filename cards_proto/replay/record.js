@@ -15,7 +15,7 @@ function roles() {
 }
 
 const PCS = { 普通: 'normal', 困難: 'hard', 新手: 'easy' }, isPC = n => /^電腦/.test(n), PCN = n => { const [, d, st] = n.split('・'); return { diff: PCS[d], style: st, d }; }, seat = (g, P, name, driver) => { if (!isPC(name)) return driver(g, P, name); const q = PCN(name), F = require('../foe.js'), m = F.make(g, P, q); return m; }, WAYN = { rush: '快攻', macro: '開礦', tech: '科技', raid: '騷擾', wall: '防守' }, showN = n => { if (!isPC(n)) return n; const q = PCN(n); return q.d + (WAYN[q.style] || '電腦'); }, kitOf = r => { const K = require('../cards.js'); return K.kits[r] ? K.kits[r].slice() : (K.race.fresh || []).includes(r) ? K.race.kit9.slice() : null; };
-const TAPE = require('./tape.js'), { ch, c2 } = TAPE, VER = ENV.V || '0.12 試玩6', HALF = 15; // 場上的東西怎麼錄都在 tape.js；HALF：可疑偵測每半秒看一次
+const TAPE = require('./tape.js'), { ch, c2 } = TAPE, VER = ENV.V || require('../cards.js').ver /* 跟遊戲同一個版本號，不要另外寫死 */, HALF = 15; // 場上的東西怎麼錄都在 tape.js；HALF：可疑偵測每半秒看一次
 function play([a, b, seed, ra, say], peek) {
   const { ROLES, driver } = roles(), K = require('../cards.js'), PL = require('../plan.js'), F = require('../foe.js'), R = require('../../rts_proto/sim.js'), D = R.D, U = D.units, B = D.blds;
   if (R.W !== D.GX * D.C) throw new Error('sim.js 比 cards.js 先載入了，地圖會變成《晶礦戰線》的舊地圖；先 require record.js 就好'); // 載入順序錯了不會報錯，只會錄到不一樣的遊戲

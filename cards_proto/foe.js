@@ -54,5 +54,7 @@
     };
     return me;
   }
-  const api = { make, rate, road, study, dig, quick, quick2, tact }; if (node) module.exports = api; else root.FOE = api;
+  // 推薦餵：電腦會選「先餵再放」的時候，該餵哪張（from）給哪張兵（to）。沒有就 null。問了不會用掉亂數，也不改東西
+  function feedTip(g, P, X) { const G = Object.create(g); G.rand = () => 0.5; const S = { brave: 1.1 }, l = WIT.rank(G, P, X, S, q => rate(G, P, X, q, S))[0], c = l && l[0] >= 1 && (l[2] || []).find(c => c >= 20); if (!c) return null; const from = Math.floor((c - 20) / 3), to = (c - 20) % 3, b = X.bars(X.trio[from], X.trio[to]); return b && b.kind && !b.dull ? { from, to, kind: b.kind } : null; }
+  const api = { feedTip, make, rate, road, study, dig, quick, quick2, tact }; if (node) module.exports = api; else root.FOE = api;
 })(this);

@@ -39,4 +39,7 @@ function hand2(w, ids) { const X = w.X, q = on(w), i = X.trio.indexOf(q); const 
 { // 另一邊也能用、跟別族一起
   for (const f of ['eat', 'raise', 'stack', 'none']) { const w = duel(21, f, 'stack'); w.rich(3000); w.run(0.2); w.calm(); w.hand(w.Y, ['gun', 'fast', 'camp']); w.pick(w.Y, 0); w.run(0.7); C(`疊家在右邊、對手是${f}：照樣疊`, w.b.pile && w.b.pile.n === 1 && w.Y.trio[0].on9, w.b.pile); }
 }
+{ // 畫牌用的數字：說會收幾個，換牌真的收幾個
+  const w = duel(3, 'stack', 'none'); w.rich(3000); w.run(0.5); w.calm(); w.hand(w.X, ['gun', 'fast', 'wall']); w.pick(w.X, 0); w.run(0.8); w.rich(3000); const q = w.X.trio.find(q => q.on9), b = w.X.bars(q); C('接著疊那張：現在收幾個、再疊一層收幾個', b && b.n === 1 && b.next > b.now, b); w.pick(w.X, w.X.trio.indexOf(q)); w.run(0.8); w.rich(3000); const i = w.X.trio.findIndex(q => q && !q.on9 && !q.sub && w.X.falls(q)), g9 = w.X.bars(w.X.trio[i]).get; w.pick(w.X, i); w.run(0.1); if (w.X.aim) w.pick(w.X, 0); w.run(0.2); C('別張：說會收幾個，就真的收幾個', w.X.cashed && w.X.cashed.n === g9 && g9 === b.next, [g9, b.next, w.X.cashed && w.X.cashed.n]);
+}
 note('疊家'); end();

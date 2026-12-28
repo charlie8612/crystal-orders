@@ -18,6 +18,9 @@
       else if (q.id === 'wall') { const m = Z.wall.n[s] + more; Object.assign(z, { num: m, name: `碉堡 ×${m}`, line: () => (s === 0 ? `矮的，血少 ${Math.round(100 - Z.wall.hp[0] * 100)}%` : s === 1 ? '平常的高度' : `高的，血多 ${Math.round(Z.wall.hp[s] * 100 - 100)}%，打得遠一點`), run: at => { P.stance = 'def'; return P.play('wall', 1, at && at.x != null ? { x: at.x, y: at.y } : null, { list: [['build', 'tur', m]], big: s, pay: q.cost(), name: `碉堡 ×${m}` }); } }); }
       return z;
     };
+    // 畫牌用的數字：X.bars(i)＝選第 i 張的話，三格各會怎樣（不會變的是 null、會謝的是 { gone: true, now }、會長的是 { now, next }）。n 幾個、hp 一個多少血、range 射程；升級採集只有 pct
+    const bar = q => { const s = q.sz, u = U[q.id], w = B.tur; return q.id === 'inc' ? { pct: q.num } : q.id === 'wrk' ? { n: q.num } : q.id === 'wall' ? { n: q.num, hp: Math.round(w.hp * Z.wall.hp[s]), range: Math.round(w.range * Z.wall.far[s]) } : { n: q.num, hp: Math.round(u.hp * (q.id === 'art' && s === 0 ? Z.artHp0 : 1)), range: u.range, spd: u.spd }; };
+    X.bars = i => { const L = X.trio || [], q0 = L[i]; if (!q0 || !(q0.cost() > 0) || (Z.small && !q0.pot)) return [null, null, null]; return [0, 1, 2].map(j => { const z = L[j]; return !z || !z.pot || z.still || Math.abs(i - j) !== 1 ? null : z.bloom ? { gone: true, now: bar(z) } : { now: bar(z), next: bar(shape(z, z.sz + 1)) }; }); };
     X.sizeOf = q => (q && q.pot ? q.sz : -1); X.left9 = q => (q && q.pot ? q.top - q.sz + 1 : 0); /* 再放幾手會謝 */ X.sayPot = q => (!q || !q.pot ? '' : q.bloom ? '最大了，旁邊再選一次就謝' : `旁邊再選 ${q.top - q.sz + 1} 次會謝`); X.nextPot = q => (q && q.pot && !q.bloom ? shape(q, q.sz + 1) : null);
     const pot = q => (q && !q.pot && topOf(q) >= 0 ? shape(q, 0) : q), set = (q, s) => { const cut = q.cut; Object.assign(q, shape(q, s)); q.cut = cut; q.upT = g.t; };
     T.laid = L => { for (let i = 0; i < L.length; i++) L[i] = L[i] === X.want ? L[i] : pot(L[i]); };

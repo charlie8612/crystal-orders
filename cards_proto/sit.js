@@ -27,12 +27,13 @@
     function go() { // 現在打過去：四級，過了線再多一點才換
       const z = S.go, out = P.out(), L = out.length ? out : P.team('def').filter(u => !u.tour && !u.post && !u.air), r = sure(L), b = [K.sure.lo, K.sure.mid, K.sure.hi]; let lv = z.lv; while (lv < 3 && r >= b[lv] + T.edge) lv++; while (lv > 0 && r < b[lv - 1] - T.edge) lv--; if (lv === z.lv) z.want = lv; else if (z.want !== lv) { z.want = lv; z.wantT = g.t; } else if (g.t - z.wantT >= T.flip) z.lv = lv; z.q = r;
     }
-    S.look = () => { S.fray = fray(); if (P.lost) S.lostT = P.lost.t; front(); home(); go(); S.t = g.t; };
+    S.look = () => { S.fray = fray(); if (P.lost) { if (P.lost.t !== S.lostT) S.left = P.army().filter(u => !u.air).length; S.lostT = P.lost.t; } front(); home(); go(); S.t = g.t; };
     S.tell = () => (S.front.d == null ? '' : T.say[S.front.d + 1]); // 戰況那行字
     S.who = d => T.who[(d ?? 0) + 1]; // 家裡、出門前用的說法
     S.holds = () => S.guard.d == null || S.guard.d >= 0; // 沒人來、或守得住
     S.away = () => g.t - Math.max(S.lostT, X.lossT ? X.lossT() : -99) < T.sore; // 主力剛被打散：這段時間不催人去做雜事
-    S.agree = q => { const F = S.front.d, H = S.home.d, w = T.way[q.id]; return !w || !((w[0] === 'front' ? F : H) === -w[1]); }; // 這個按鈕能不能發亮：佔上風時不亮「拉回」，撐不住時不亮「壓上」
+    S.fresh = () => { const n = P.army().filter(u => !u.air).length - (S.left ?? 0); return S.away() && n >= T.more && S.go.lv > 1 ? n : 0; }; // 剛打輸，但援兵到了幾個、而且現在打過去划算（0＝不算）
+    S.agree = q => { if (P.me && T.out9.includes(q.id) && S.away() && !(S.fresh() && !['again', 'dive'].includes(q.id)) /* 躲在外面的騷擾隊等不到援兵 */) return false; const F = S.front.d, H = S.home.d, w = T.way[q.id]; return !w || !((w[0] === 'front' ? F : H) === -w[1]); }; // 這個按鈕能不能發亮：佔上風時不亮「拉回」，撐不住時不亮「壓上」
     return S;
   }
   const api = { make }; if (node) module.exports = api; else root.SIT = api;
