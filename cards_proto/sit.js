@@ -7,7 +7,7 @@
   const node = typeof module !== 'undefined', K = node ? require('./cards.js') : root.CARDS, R = node ? require('../rts_proto/sim.js') : root.RTS, DM = R.D.math || Math, T = K.sit;
   const near = (a, b, r) => R.hyp(a.x - b.x, a.y - b.y) < r, lg = v => DM.log(R.clamp(v, 0.1, 9)), logit = p => { p = R.clamp(p, 0.02, 0.98); return DM.log(p / (1 - p)); };
   function make({ g, P, X, sure, fray }) {
-    const p = g.p[P.o], line = () => ({ d: null, t: -99, want: null, wantT: 0, seen: -99, f: null, q: null }), S = { front: line(), home: line(), go: { lv: 0, want: 0, wantT: 0 }, fray: null, lostT: -99, t: -1 };
+    const p = g.p[P.o], line = () => ({ d: null, t: -99, want: null, wantT: 0, seen: -99, f: null, q: null }), S = { front: line(), home: line(), guard: { ...line(), n: 0 }, go: { lv: 0, want: 0, wantT: 0 }, fray: null, lostT: -99, t: -1 };
     const turn = (z, d, fast) => { // 換答案：剛開始打馬上有答案；之後要連續 T.flip 秒都是新答案才換
       if (z.d == null) { z.d = z.want = d; z.t = z.wantT = g.t; return; } if (d === z.d) { z.want = d; z.wantT = g.t; return; } if (z.want !== d) { z.want = d; z.wantT = g.t; } if (fast || g.t - z.wantT >= T.flip) { z.d = d; z.t = g.t; }
     };
@@ -18,8 +18,11 @@
       } else if (g.t - z.seen > T.keep[0] || !out.length) { z.d = null; z.f = z.q = null; } // 槍聲停幾秒才算打完
     }
     function home() { // 家裡：守家的跟他打過來的比
-      const z = S.home, door = P.door(), th = P.threat() || door, cm9 = P.coming(), at = (th && (Math.max(th.n, door ? door.n : 0) >= T.least || z.d != null)) || cm9 ? P.hitBase() : null; if (at) { z.seen = g.t; z.at = at; z.hit = P.threat() ? g.t : z.hit ?? -99; const L = P.team('def').filter(u => !u.tour && !u.post && !u.air), F = P.foes().filter(u => u.k !== 'wrk' && near(u, at, 430)), cm = P.coming(), o = F.length ? P.odds(L, F) : cm && cm.v ? R.clamp(L.reduce((a, u) => a + R.D.units[u.k].cost, 0) / cm.v, 0, 9) : 2; z.f = o; const e = z.d; turn(z, o > T.odds[1] * (e === 1 ? 0.88 : 1) ? 1 : o < T.odds[0] * (e === -1 ? 1.12 : 1) ? -1 : 0, o < T.odds[0] * 0.5); }
+      const z = S.home, rz = P.rushOdds && P.rushOdds(), door = P.door(), th = P.threat() || door, cm9 = P.coming(), hb = th || cm9 ? P.hitBase() : null, at = (th && (Math.max(th.n, door ? door.n : 0) >= T.least || z.d != null)) || cm9 ? hb : null, L = hb ? P.team('def').filter(u => !u.tour && !u.post && !u.air) : [], F = hb ? P.foes().filter(u => u.k !== 'wrk' && near(u, hb, 430)) : [], o = F.length ? P.odds(L, F) : cm9 && cm9.v ? R.clamp(L.reduce((a, u) => a + R.D.units[u.k].cost, 0) / cm9.v, 0, 9) : 2; if (rz && rz.F.length) { z.seen = z.hit = g.t; z.at = z.at && P.bases().includes(z.at) ? z.at : P.bases()[0] || null; const o9 = (z.f = P.odds(rz.L, rz.F)), e = z.d; turn(z, o9 > T.odds[1] * (e === 1 ? 0.88 : 1) ? 1 : o9 < T.odds[0] * (e === -1 ? 1.12 : 1) ? -1 : 0, o9 < T.odds[0] * 0.5); } /* 正在衝出去打：看衝的這群人打不打得贏；下面的守不守得住照算 */ else if (at) { z.seen = g.t; z.at = at; z.hit = P.threat() ? g.t : z.hit ?? -99; z.f = o; const e = z.d; turn(z, o > T.odds[1] * (e === 1 ? 0.88 : 1) ? 1 : o < T.odds[0] * (e === -1 ? 1.12 : 1) ? -1 : 0, o < T.odds[0] * 0.5); }
       else if (g.t - z.seen > T.keep[1]) { z.d = null; z.f = null; z.at = null; z.hit = -99; } else if (z.at && !P.bases().includes(z.at)) { z.d = null; z.at = null; }
+      { // 守不守得住（下排要不要給救急的牌）：跟上面同一批人、同一把尺，只多算旁邊的碉堡；來一兩個也算。n：第幾波（停 keep 秒以上再來才算下一波）
+        const w = S.guard; if (hb) { if (w.d == null) w.n++; w.seen = g.t; const v = F.length ? F.reduce((a, u) => a + R.D.units[u.k].cost * (0.35 + 0.65 * u.hp / u.max), 0) : cm9 ? cm9.v : 0, tw = g.blds.reduce((a, b) => a + (b.o === P.o && b.k === 'tur' && b.up && near(b, hb, 300) ? T.tur * b.hp / b.max : 0), 0); const far9 = L.some(u => u.sal && !near(u, hb, 430)), o9 = far9 ? (F.length ? P.odds(L.filter(u => !u.sal || near(u, hb, 430)), F) : R.clamp(L.reduce((a, u) => a + (u.sal && !near(u, hb, 430) ? 0 : R.D.units[u.k].cost), 0) / Math.max(1, v), 0, 9)) : o; /* 衝出去、人在遠處的不算守家的 */ w.f = v > 0 ? o9 + tw / v : 9; const e = w.d; turn(w, w.f > T.odds[1] * (e === 1 ? 0.88 : 1) ? 1 : w.f < T.odds[0] * (e === -1 ? 1.12 : 1) ? -1 : 0, w.f < T.odds[0] * 0.5); } else if (g.t - w.seen > T.keep[1]) w.d = w.f = null;
+      }
     }
     function go() { // 現在打過去：四級，過了線再多一點才換
       const z = S.go, out = P.out(), L = out.length ? out : P.team('def').filter(u => !u.tour && !u.post && !u.air), r = sure(L), b = [K.sure.lo, K.sure.mid, K.sure.hi]; let lv = z.lv; while (lv < 3 && r >= b[lv] + T.edge) lv++; while (lv > 0 && r < b[lv - 1] - T.edge) lv--; if (lv === z.lv) z.want = lv; else if (z.want !== lv) { z.want = lv; z.wantT = g.t; } else if (g.t - z.wantT >= T.flip) z.lv = lv; z.q = r;
@@ -27,6 +30,7 @@
     S.look = () => { S.fray = fray(); if (P.lost) S.lostT = P.lost.t; front(); home(); go(); S.t = g.t; };
     S.tell = () => (S.front.d == null ? '' : T.say[S.front.d + 1]); // 戰況那行字
     S.who = d => T.who[(d ?? 0) + 1]; // 家裡、出門前用的說法
+    S.holds = () => S.guard.d == null || S.guard.d >= 0; // 沒人來、或守得住
     S.away = () => g.t - Math.max(S.lostT, X.lossT ? X.lossT() : -99) < T.sore; // 主力剛被打散：這段時間不催人去做雜事
     S.agree = q => { const F = S.front.d, H = S.home.d, w = T.way[q.id]; return !w || !((w[0] === 'front' ? F : H) === -w[1]); }; // 這個按鈕能不能發亮：佔上風時不亮「拉回」，撐不住時不亮「壓上」
     return S;

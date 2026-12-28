@@ -8,7 +8,7 @@
   const node = typeof module !== 'undefined', K = node ? require('./cards.js') : root.CARDS, R = node ? require('../rts_proto/sim.js') : root.RTS, D = R.D, U = D.units, B = D.blds;
   const init = api => { api.way.raise = (T, { g, P, X, o, p, plus }) => {
     const Z = K.race.raise, beat = Z.beat; let k = null, beatT = -99, first = true, seenStomp = 0, freshI = -1, freshT = -99; const man = q => !!q && !!U[q.id] && q.id !== 'wrk'; p.trod = 0;
-    const topOf = q => (q.aid || q.kind === 'sos' || q.deck || q.open ? -1 : Z.grass.includes(q.id) ? 2 : Z.tree.includes(q.id) ? 3 : -1), tab = (id, s) => Z[id][s];
+    const topOf = q => (q.aid || q.few || q.kind === 'sos' || q.deck || q.open ? -1 : Z.grass.includes(q.id) ? 2 : Z.tree.includes(q.id) ? 3 : -1), tab = (id, s) => Z[id][s];
     // 把一張普通的牌變成第 s 步的樣子。q.base 留著原本那張
     const shape = (q0, s) => {
       const q = q0.base || q0, top = topOf(q), z = { ...q, base: q, pot: true, sz: s, top, bloom: s === top }, n = q.n9 || 1, more = q.more9 || 0;
@@ -26,7 +26,7 @@
     T.tap = i => { if (i >= 10) return 'none'; if (i === freshI && g.t - freshT < 0.4 && X.trio && !X.aim && !(X.first && !X.open)) return 'none'; return undefined; }; // 剛收掉的那一格馬上補了新的：連點兩下不會買到新的那張
     // 補一張：急補工人先、剛研究好的先、手上一定留一張兵、不會長的最多一張
     T.mix = (used, z, hand) => {
-      const l = hand.filter(Boolean), aid = z.E.find(e => e[1] && e[1].aid && !k.stale(e[1])); if (aid && !used.has('wrk')) return { q: aid[1] }; if (!l.some(man)) { const F = z.F.filter(e => man(e[1])), q = k.choose1(F, used) || k.kinds().map(c => k.squad(c, k.now3()) || k.quick2(c)).find(q => q && !used.has(q.id) && !k.stale(q)); if (q && l.length > 0) return { q }; } const v = { ...z }; if (l.some(q => topOf(q.base || q) < 0 && !q.aid && q.kind !== 'sos')) for (const c of ['E', 'F', 'A', 'C', 'rest']) if (v[c]) v[c] = v[c].filter(e => e[1] && (topOf(e[1]) >= 0 || e[1].aid)); return { z: v };
+      const l = hand.filter(Boolean), aid = z.E.find(e => e[1] && e[1].aid && !k.stale(e[1])); if (aid && !used.has('wrk')) return { q: aid[1] }; if (!l.some(man)) { const F = z.F.filter(e => man(e[1])), q = k.choose1(F, used) || k.kinds().map(c => k.squad(c, k.now3()) || k.quick2(c)).find(q => q && !used.has(q.id) && !k.stale(q)); if (q && l.length > 0) return { q }; } const v = { ...z }; if (l.some(q => topOf(q.base || q) < 0 && !q.aid && !q.few && q.kind !== 'sos')) for (const c of ['E', 'F', 'A', 'C', 'rest']) if (v[c]) v[c] = v[c].filter(e => e[1] && (topOf(e[1]) >= 0 || e[1].aid)); return { z: v };
     };
     T.deal = C => {
       const cy = C.saving, T3 = [null, null, null]; for (const { q, i } of C.keptAt) if (i < 3 && !T3[i]) T3[i] = q; if (cy) { const i = C.spot >= 0 && !T3[C.spot] ? C.spot : T3.indexOf(null); if (i >= 0) T3[i] = cy; }

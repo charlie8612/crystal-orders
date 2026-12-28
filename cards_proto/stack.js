@@ -11,7 +11,7 @@
   const node = typeof module !== 'undefined', K = node ? require('./cards.js') : root.CARDS, R = node ? require('../rts_proto/sim.js') : root.RTS, D = R.D, U = D.units;
   const init = api => { api.way.stack = (T, { g, P, X, o, p, plus }) => {
     const Z = K.race.stack, UP = Z.up, TOP = Z.gift.length - 1, man = q => !!q && !!U[q.id] && q.id !== 'wrk'; let k = null, pile = null, first = true, mine = false; p.pile = null; // pile = { id, n 疊了幾層, i 在第幾格, sum 每次買幾隊加起來, q 手上那張（疊滿了就沒有） }
-    const can = q => !!q && !q.aid && !q.open && !q.deck && q.kind !== 'sos' && Z.kinds.includes(q.id), many = n => Math.max(1, Math.round(n * UP + 1e-6));
+    const can = q => !!q && !q.aid && !q.open && !q.deck && !q.few && q.kind !== 'sos' && Z.kinds.includes(q.id), many = n => Math.max(1, Math.round(n * UP + 1e-6));
     const shape = (q0, s) => { // 把一張普通的牌變成第 s 層的樣子。q.base 留著原本那張
       const q = q0.base || q0, n = q.n9 || 1, more = q.more9 || 0, z = { ...q, base: q, lay: s, on9: false };
       if (man(q)) { const one = { gun: 4, fast: 3, art: 2 }[q.id], m = n * (many(one) + more), least = m, fit = () => Math.min(m, Math.floor(P.room() / U[q.id].supply)); Object.assign(z, { num: m, name: `${U[q.id].name} ×${m}`, ok: () => P.room() >= U[q.id].supply * least, run: () => { P.stance = k.now3(); return P.play(q.id, 1, null, { list: [...(P.count('bar') ? [] : [['build', 'bar', 1]]), ['units', q.id, fit()]], bins: n, pay: q.cost(), name: z.name }); } }); }
@@ -53,7 +53,7 @@
     T.bulk = (old, c) => { Object.assign(c, shape(c, old && old.lay >= 0 ? old.lay : 0)); if (pile && old === pile.q) { c.on9 = true; pile.q = c; } }; // 錢多的時候換成一次好幾隊：層數不變
     T.step = () => {
       const T3 = X.trio && !(X.first && !X.open) && !X.trio.some(q => q && q.open) ? X.trio : null;
-      if (T3) { for (let i = 0; i < T3.length; i++) { const z = lay1(T3[i]); if (z !== T3[i]) { if (X.want === T3[i]) X.want = z; T3[i] = z; } } if (pile && pile.q && !T3.includes(pile.q)) { pile.q = null; for (let i = 0; i < T3.length; i++) T3[i] = lay1(T3[i]); } else if (pile && pile.q) { pile.i = T3.indexOf(pile.q); if (g.tick % 15 === 0) T.grow(); } }
+      if (T3) { for (let i = 0; i < T3.length; i++) { const z = lay1(T3[i]); if (z !== T3[i]) { if (X.want === T3[i]) X.want = z; T3[i] = z; } } if (pile && pile.q && !T3.includes(pile.q)) { pile.q = null; for (let i = 0; i < T3.length; i++) T3[i] = lay1(T3[i]); } else if (pile && pile.q) { pile.i = T3.indexOf(pile.q); if (g.tick % 15 === 0 && !T.finger()) T.grow(); /* 手指按著的時候不長 */ } }
       p.pile = pile ? { id: pile.id, art: pile.id === 'wall' ? 'tur' : pile.id, name: nameOf(pile.id), n: Math.min(TOP + 1, pile.n), top: TOP + 1, heap: nm(pile.id, real()), num: real(), more: !!pile.q } : null; // 對手看得到：疊了什麼、幾層、一換牌會多來多少
     };
   }; };

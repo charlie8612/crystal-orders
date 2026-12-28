@@ -12,12 +12,13 @@
   const near = (a, b, r) => R.hyp(a.x - b.x, a.y - b.y) < r;
 
   // ---------- 上排多出來的動作（其他的在 pick.js 的 live() 和 act()）。S 是現在的場面，見下面 scene()；誰強誰弱一律問 S.sit（sit.js），這裡不自己算 ----------
-  const dare = (S, go, s) => { S.G.dare = { go, until: S.g.t + s }; return null; }, left = (S, go) => (S.G.dare && S.G.dare.go === go ? Math.ceil(S.G.dare.until - S.g.t) : 0), by = (d, l) => l[(d ?? 0) + 1];
+  const dare = (S, go, s) => S.P.dare(go, s, !S.th || !!S.th.old), left = (S, go) => (S.G.dare && S.G.dare.go === go ? Math.ceil(S.G.dare.until - S.g.t) : 0) /* 大於零＝正在做。玩家按的做到底、沒有秒數（plan.js 的 sally） */, by = (d, l) => l[(d ?? 0) + 1];
   const ACTS = [
-    { id: 'hug', slot: 0, name: () => '排好守家', when: S => S.at && S.home.length > 0, can: S => S.home.length > 0, /* 人退了也留著：常常過幾秒又來 */ fit: S => (left(S, false) > 0 ? 1.4 : !S.Z.length ? 1.8 : by(S.sit.home.d, [3.2, 2.2, 1.4])),
-      line: S => { const n = left(S, false); return !S.at ? `現在沒人來，${S.home.length} 個先排好` : n > 0 ? `排好了，${n} 秒內不追出去` : `${S.home.length} 個靠著${S.tur ? '碉堡' : '基地'}打，不追`; }, run: S => { S.P.defend(S.at || S.P.bases()[0]); return dare(S, false, 20); }, nope: '家裡沒有兵了' },
-    { id: 'clash', slot: 2, name: () => '衝上去打', when: S => S.at && S.th && S.home.length > 1, fit: S => (left(S, true) > 0 ? 1.4 : by(S.sit.home.d, [1.2, 2.4, 3.2])),
-      line: S => { const n = left(S, true); return !S.th || S.th.old ? '他退開了，再進來就衝上去' : n > 0 ? `正在衝，還有 ${n} 秒` : `${S.home.length} 個一起衝，${S.sit.who(S.sit.home.d)}`; }, run: S => dare(S, true, S.th && S.th.old ? 20 : 14), nope: '人已經走了' },
+    { id: 'hug', slot: 0, name: () => '排好守家', when: S => S.at && S.home.length > 0 && !S.P.rushing(), can: S => S.home.length > 0 && !S.P.rushing(), /* 人退了也留著：常常過幾秒又來 */ fit: S => (left(S, false) > 0 ? 1.4 : !S.Z.length ? 1.8 : by(S.sit.home.d, [3.2, 2.2, 1.4])),
+      line: S => { const n = left(S, false); return !S.at ? `現在沒人來，${S.home.length} 個先排好` : n > 0 ? '排好了，他沒走就不追出去' : `${S.home.length} 個靠著${S.tur ? '碉堡' : '基地'}打，不追`; }, run: S => { S.P.defend(S.at || S.P.bases()[0]); return dare(S, false, 20); }, nope: '家裡沒有兵了' },
+    { id: 'clash', slot: 2, name: () => '衝上去打', when: S => S.P.rushing() || (S.at && S.th && S.home.length > 1), fit: S => (left(S, true) > 0 ? 1.4 : by(S.sit.home.d, [1.2, 2.4, 3.2])),
+      line: S => { const n = left(S, true); return n > 0 && S.P.rushSay() ? S.P.rushSay() : n > 0 && S.P.rushers().length ? `正在衝，${S.P.rushers().length} 個` : !S.th || S.th.old ? '他退開了，再進來就衝上去' : n > 0 ? '正在衝' : `${S.P.rushers(S.th).length || S.home.length} 個一起衝，${S.sit.who(S.sit.home.d)}`; }, run: S => dare(S, true, S.th && S.th.old ? 20 : 14), nope: '人已經走了' },
+    { id: 'fall', slot: 0, name: () => '先退回來', when: S => S.P.rushing() && S.P.rushers().length > 0, fit: S => by(S.sit.home.d, [5, 2.2, 1.2]), line: S => (S.sit.home.d === -1 ? '打不過，先退回家裡守' : S.sit.home.d === 1 ? '現在佔上風，退了可惜' : '不追了，退回家裡守'), run: S => S.P.rushBack(), nope: '已經回來了' },
     { id: 'push', slot: 2, name: () => '全力壓上', when: S => S.out.length > 0, fit: S => (S.f == null ? 1.2 : S.allin > 0 ? 1.3 : by(S.sit.front.d, [1.2, 2.2, 2.6])), line: S => S.pushSay(), run: S => { if (S.G.atk.mode === 'poke') S.P.press(); S.P.hold(20); return null; } },
     { id: 'pull', slot: 0, name: () => '拉回主力', when: S => S.out.length > 0, fit: () => 1.1, line: S => `${S.out.length} 個退到${S.P.outpost() ? '前線堡壘' : '最近的基地'}`, run: S => S.P.pull('atk') },
     { id: 'hback', slot: 0, name: () => '拉回騷擾隊', when: S => S.har.length > 0, fit: () => 0.5, line: S => `${S.har.length} 個先退回來`, run: S => S.P.pull('har') },
@@ -39,7 +40,7 @@
     const pool = () => { // 池子：現在做得到的全部動作
       const S = scene(), l = new Map(), put = (w, q) => { if (!(w > 0) || cool[q.id] > g.t || (errand(q) && S.busy) || (CAN[q.id] && !CAN[q.id](q))) return; const k = keyOf(q), a = l.get(k), z = { key: k, id: q.id, w, q, sp: !!q.sp, c: kindOf(q) }, plain = [z, a, a && a.plain].filter(b => b && !b.sp).sort((b, c) => c.w - b.w)[0]; if (a && a.w >= w) { a.plain = plain; return; } z.plain = plain; l.set(k, z); }; /* plain：同一顆按鈕的普通版本（出擊／多派人去推） */
       for (const [w, q] of e.live()) put(w, q); if (S.few) for (const q of e.rescue()) put(5, { ...q, v: 5 }); else if (X.broke2()) for (const q of e.rescue(true)) put(4.2, { ...q, v: 4.2 }); /* 沒收入又開不起礦：讓他能賣房子換錢 */ const slow = S.th || (S.coming && !S.out.length) ? 0.4 : S.f != null ? 0.7 : 1; for (const [w, q, v] of e.calm()) put(Math.min(3.6, w) * slow, { ...q, kind: 'hot', v: slow < 1 ? Math.min(v, 2) : v });
-      for (const a of ACTS) if (!l.has(a.id) && a.when(S)) { const w = a.fit(S); put(w, a.make ? { ...a.make(S), kind: 'hot', v: w, own: true } : { id: a.id, kind: 'hot', own: true, cost: () => 0, art: { hug: 'tur', clash: 'go', trade: 'go', push: 'go', pull: 'back', hback: 'back' }[a.id], name: a.name(S), line: () => a.line(scene()), run: () => a.run(scene()), v: w }); }
+      for (const a of ACTS) if (!l.has(a.id) && a.when(S)) { const w = a.fit(S); put(w, a.make ? { ...a.make(S), kind: 'hot', v: w, own: true } : { id: a.id, kind: 'hot', own: true, cost: () => 0, art: { hug: 'tur', fall: 'back', clash: 'go', trade: 'go', push: 'go', pull: 'back', hback: 'back' }[a.id], name: a.name(S), line: () => a.line(scene()), run: () => a.run(scene()), v: w }); }
       return l;
     };
     const anti = (a, b) => (OPP[a] || []).includes(b) || (OPP[b] || []).includes(a), kk = q => q.key ?? q.id, KIN = {}; Z.kin.forEach((L, i) => { for (const id of L) KIN[id] = i + 1; }); const kin = (a, b) => kk(a) !== kk(b) && (a.id === b.id || (!!KIN[a.id] && KIN[a.id] === KIN[b.id])); // 做的事差不多

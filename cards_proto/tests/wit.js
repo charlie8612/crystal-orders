@@ -30,4 +30,8 @@ K.race.wit.taste = {}; // 平常偏好哪種兵：這裡關掉，只看各個習
   w.hand(w.Y, ['fast', 'gun', 'camp']); C('不練衝車去送', rank(w, w.Y, [2.4, 2, 1])[0][1] !== 0); for (let i = 0; i < 24; i++) w.R.spawn(w.g, 1, 'gun', w.E.home.x - 60 - (i % 6) * 12, w.E.home.y + (i >> 2) * 14).sq = 'def'; C('自己兵夠了：就敢開礦', !WIT.afraid(w.g, w.E, w.Y), WIT.short(w.g, w.E, w.Y));
   const r = duel(7, 'raise', 'none'); r.rich(3000); r.run(0.5); r.calm(); r.hand(r.X, ['gun', 'fast', 'wrk']); r.X.t9.step(); for (let i = 0; i < 8; i++) { WIT.stand(r.g, r.E, r.Y); r.tick(); } r.pick(r.X, 1); r.run(0.3); for (let i = 0; i < 8; i++) { WIT.stand(r.g, r.E, r.Y); r.tick(); } C('他收走一張衝車：記得下來', r.Y.eye.k.fast > 0 && !r.Y.eye.k.gun, r.Y.eye.k);
 }
+{ // 新手難度的吃家：大約一半的手才會餵；普通難度每一手都想，而且多擲的那一次骰子不會跑進普通難度
+  const F = require('../foe.js'), go = (diff, sd) => { const w = duel(sd, 'none', 'eat'), A = F.make(w.g, w.E, { diff, style: 'macro' }), rk = WIT.rank; let hands = 0, off = 0, last = -1; WIT.rank = (g, P, X, ...a) => { if (X === A.X && X.n !== last) { last = X.n; hands++; if (X.wit === 'never') off++; } return rk(g, P, X, ...a); }; for (let i = 0; i < 30 * 240 && !w.g.over; i++) { w.g.p[1].gold = 400; A.think(1 / 30); w.tick(); } WIT.rank = rk; return [hands, off]; };
+  const one = diff => [9, 10, 11, 12].map(sd => go(diff, sd)).reduce((a, b) => [a[0] + b[0], a[1] + b[1]]), [h, o] = one('easy'), [h2, o2] = one('normal'); C('新手難度的吃家：一半左右的手不餵', h >= 20 && o / h > 0.25 && o / h < 0.75, [h, o]); C('普通難度的吃家：每一手都會想要不要餵', h2 >= 20 && o2 === 0, [h2, o2]);
+}
 note('電腦的想法'); end();

@@ -106,6 +106,7 @@
     har: { go: [1.4, 2], r: 190, pass: 230 },    // 騷擾隊繞路時，身邊的敵人多到幾倍就掉頭（前半段、後半段）；r＝看多遠；pass＝換邊時要離敵人多遠
     bite: 4.5,                       // 游擊隊衝到工兵旁邊，至少咬幾秒才考慮撤
     pack: 190, lag: 4,               // 出擊後才練好的兵：湊到多少錢就出發，最多等幾秒
+    vow: { near: 620, see: 330, lost: 4, gone: 8, wait: 20 }, // 玩家按的命令做到底（plan.js 的 sally）：離敵人多近的守軍一起衝、多近的敵人算同一場、幾秒看不到人算追丟；靠碉堡守：他走了幾秒算完；按的時候沒有人，最多等幾秒
     duel: { more: 1.35, wait: 0.3, see: 330, tur: 100, fire: 0.6, step: 60, out: 1.3, stare: 2.5, cols: 16, bull: 2, look: 0, fear: { tur: { gun: 0.42, fast: 0.13, art: 0.13 }, base: 0.6 } }, // 正面開打（B3）：比他多幾倍才整隊壓上去；碰到人幾秒後才算（至少過一拍）；算他多少人時看多遠；一座碉堡抵多少錢；幾成的人打得到就不再往前；每半秒往前推幾步；拉扯時他比我多幾倍才拉開；兩邊互看幾秒不開火就要決定壓上或退；開打前排開時一排最多幾個；玩家按了壓上而且比附近的人多幾倍，就邊走邊打不停。look：往前推的隊伍要不要「看一步」（0＝不要，大家照隊形一起往前，不然前後散成兩截）。fear：守家的「看一步」時怕挨打的程度打幾折，靠著碉堡（三種兵分開：射手會往後躲，衝獸和砲獸站定）／只靠基地。1＝照常往後躲，守方會幾乎全贏；太小就跟著對手走出碉堡射程，碉堡等於白蓋，純射手一場都守不住
     scan: 75, allMin: 150, maxBar: 6, maxTur: 6, maxPlans: 6,
     styles: { // 電腦的五種打法：pre 是選路線前愛選什麼、dig 是什麼時候開第二座礦（幾秒後、有幾個兵、幾座碉堡；有好幾種就隨機挑）
@@ -115,8 +116,8 @@
       raid: { open: 'raid', name: '車隊騷擾', like: { raid: 1.6, fast: 0.4 }, brave: 1.1, pre: { fast: 1.2 }, dig: [{ n: 3, at: 15 }] },
       wall: { open: 'wall', name: '碉堡穩守', like: { wall: 0.3, inc: 0.4, exp: 0.4, art: 0.6 }, brave: 1.3, pre: { wall: 1.2, gun: 0.6 }, dig: [{ tur: 2, n: 4 }] },
     },
-    diffs: { // wait：每次選擇之間想幾秒。slip：多常隨便選。old：每一隻兵不會自己看一步（sharp.js），比較笨。calm：幾秒前不會主動打過來
-      easy: { name: '新手', old: true, wait: [4, 7], slip: 0.4, inc: 0.8, calm: 120, desc: '收入八折，想很久，前兩分鐘不會打過來' },
+    diffs: { // wait：每次選擇之間想幾秒。slip：多常隨便選。old：每一隻兵不會自己看一步（sharp.js），比較笨。calm：幾秒前不會主動打過來。feed：電腦是吃家的時候，幾成的手會想到要餵（沒寫就是每一手都想）
+      easy: { name: '新手', old: true, wait: [4, 7], slip: 0.4, inc: 0.8, calm: 120, feed: 0.5, desc: '收入八折，想很久，前兩分鐘不會打過來' },
       normal: { name: '普通', wait: [2.4, 4.4], slip: 0.12, inc: 0.98, calm: 0, desc: '收入跟你差不多，會主動打過來' },
       hard: { name: '困難', wait: [0.8, 1.6], slip: 0, inc: 1.08, calm: 0, desc: '收入多 8%，出手很快' },
     },
@@ -177,7 +178,7 @@
   // ---------- 兩排牌（設計文件第 7 節「兩排牌各管一件事」）：上排是場上長出來的動作，下排是開場帶來的營運牌。規則在 pool.js，要調的數字全在這裡 ----------
   K.pool = { // 上排：看場上有什麼，就把對應的動作放進池子，抽三個
     // 每個動作算哪一類。三格盡量不同類；開打時「進攻」和「防守」一定各有一張。沒列到的算「支援」，特別牌自己帶來的動作算「特別」
-    cls: { atk: ['go', 'poke', 'press', 'push', 'join', 'redo', 'focus', 'trade', 'charge', 'raze', 'meet', 'clash'], def: ['back', 'save', 'cede', 'pull', 'duck', 'bell', 'hug'], side: ['turn', 'raid', 'slip', 'hback', 'duo', 'drop', 'again', 'dive'], aid: ['newdef', 'newatk', 'meld'] },
+    cls: { atk: ['go', 'poke', 'press', 'push', 'join', 'redo', 'focus', 'trade', 'charge', 'raze', 'meet', 'clash'], def: ['back', 'save', 'cede', 'pull', 'duck', 'bell', 'hug', 'fall'], side: ['turn', 'raid', 'slip', 'hback', 'duo', 'drop', 'again', 'dive'], aid: ['newdef', 'newatk', 'meld'] },
     name: { atk: '進攻', def: '防守', side: '分兵', aid: '支援', card: '特別' },
     slot: { raid: 1, slip: 1, duo: 1, drop: 1, press: 2, poke: 2, hug: 0, clash: 2 }, // 平常放哪一格（0 左、1 中、2 右）；那格有別的東西才放別格
     hold: 4,         // 出現之後至少留幾秒（更急的事也要等，除非急到 dire）；之後只要還做得到就繼續留著
@@ -196,7 +197,7 @@
     same: 0.25,      // 已經有同一類了，再來一張打幾折
     seen: 0.45,      // 重抽時，剛剛才看過的那張打幾折（才會看到別的）
     most: 1,         // 特別牌的動作最多幾格
-    cool: { more: 0.5, push: 2.5, pull: 2.5, hug: 3, clash: 3 }, // 按過之後幾秒不再出現（沒寫的 5 秒）
+    cool: { fall: 3, more: 0.5, push: 2.5, pull: 2.5, hug: 3, clash: 3 }, // 按過之後幾秒不再出現（沒寫的 5 秒）
     top: 3.3,        // 合用程度到這裡的一定拿出來；都不到就照機率抽，每次不一樣
     urgent: 4,       // 合用程度到這裡就發亮
     quiet: ['push', 'press'], // 不主動推薦的，再合用也不發亮（電腦也不會因此去按）：全力壓上在打得贏的時候按，量出來沒有好處
@@ -210,10 +211,11 @@
     win: [-0.42, 0.3, -0.34, 0.69], hi: 0.5, lo: 0.36, // 高於 hi 說佔上風、低於 lo 說快撐不住，中間是難分難解
     face: [0.5, 1.1, 2.5], // 眼前兵比：低於第一個一定是快撐不住；要說佔上風至少要第二個；高於第三個就不說快撐不住
     odds: [0.9, 1.25],     // 家裡：守家的比打過來的，低於第一個說他比較強，高於第二個說稍微佔上風
+    tur: 100,              // 守不守得住：旁邊一座滿血的碉堡抵多少元的兵
     least: 3,              // 家裡：來幾個兵以上才算一場仗（一兩個來騷擾的，副官自己會處理，不為了他們換一整排按鈕）
     slack: 0.05, edge: 0.02, flip: 1.2, keep: [5, 9], sore: 25, // slack、edge：翻回去要多過線這麼多；flip：新的答案要連續成立幾秒才換；keep：停火幾秒才算打完（主力、家裡。敵人常常退開幾秒又進來，按鈕不要跟著閃）；sore：主力剛被打散，幾秒內不催人做雜事
     say: ['快撐不住', '難分難解', '佔上風'], who: ['他比較強', '跟他差不多', '稍微佔上風'],
-    way: { pull: ['front', -1], push: ['front', 1], join: ['front', 1], focus: ['front', 1], press: ['front', 1], clash: ['home', 1], cede: ['home', -1], gap: ['front', 1] }, // 哪些按鈕的意思跟戰局有方向：判斷相反時不會發亮
+    way: { pull: ['front', -1], push: ['front', 1], join: ['front', 1], focus: ['front', 1], press: ['front', 1], clash: ['home', 1], fall: ['home', -1], cede: ['home', -1], gap: ['front', 1] }, // 哪些按鈕的意思跟戰局有方向：判斷相反時不會發亮
   };
   K.hand = { // 下排：機率＝牌本身 × 情況 × 傾向 × 連貫（pool.js 的 odds）。四個都大於零，所以每張永遠抽得到
     basic: ['gun', 'fast', 'art', 'wrk', 'camp', 'scan'], // 每個人都有、不用帶的：練兵、工兵、兵營、掃描（開礦是獨立的按鈕，出擊在上排）
