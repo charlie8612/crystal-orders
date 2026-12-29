@@ -23,7 +23,7 @@
   Object.assign(D.overload, { at: 660, warn: 615, warnText: '11:00 起雙方主基地會自己掉血，基地多的掉得慢一半' }); D.ups.inc.cost = [175, 300, 450]; D.ups.inc.gain = 0.2; /* 所有升級最高 3 級 */ D.ups.atk.cost = [250, 400, 600, 800, 1000]; D.ups.arm = { name: '升級護甲', cost: [250, 400, 600, 800], gain: 0.07, time: 0 };
   // 科技：同一種錢，但要花時間、一次只能研究一項，越後面越貴。三條路線各兩級，每一級都多一種「本來做不到的事」
   D.units.art.shell = 300; // 砲彈飛多快（《晶礦戰線》是 260）。260 的時候打出去兵看到就躲開，瞄準時圈內有兩三個、真的打到只剩一個，帶砲來也打不掉碉堡。再快到 320，混編守碉堡會比不蓋還差
-  D.tech = { cost: [150, 200, 250, 300, 350, 400], stimSpd: 1.25, stimRate: 0.66, heal: 7, longGun: 1.3, podSpd: 175, flak: 1.6, drop: [5, 8], dropCost: 20 /* 剛好打光一個礦的工兵就好，不是拿來拆主堡的（12-29 使用者；以前 8、12 個，40 元） */ };
+  D.tech = { cost: [150, 200, 250, 300, 350, 400], stimSpd: 1.25, stimRate: 0.66, heal: 7, longGun: 1.3, podSpd: 175, flak: 1.6, drop: [5, 8], dropMin: 4 /* 不到這麼多就不飛：一兩個丟過去是白送（12-29 使用者看到只投了一個） */, dropCost: 20 /* 剛好打光一個礦的工兵就好，不是拿來拆主堡的（12-29 使用者；以前 8、12 個，40 元） */ };
   D.split = { w: 0.12, a: 0.08 }; // 每種兵分開升：武器每級傷害 +12%，護甲每級少受 8%，各 3 級封頂
   for (const k of ['gun', 'fast', 'art']) for (const [t, n] of [['w', '武器'], ['a', '護甲']]) D.ups[t + k] = { name: U[k].name + n, cost: [150, 225, 325], time: 0, say: v => `${U[k].name}${n} +${v}${v > 2 ? '，升滿了' : ''}` };
   Object.assign(D.ups, {
@@ -32,7 +32,7 @@
     drop: { name: '空投', part: 0.5, /* 科技價錢打幾折 */ tech: true, max: 2, need: 'lab', time: 14, done: ['空投完成：可以把兵直接丟到他後面', '大運輸艇完成：一次載 8 個，落地先衝刺'] },
   });
   // 練兵快一點；主基地自己也會開火，早早衝過來要付出代價
-  U.wrk.cost = 90; /* 太便宜的話貪經濟沒有風險 */ U.wrk.time = 6; B.bar.time = 8; B.lab.cost = 100; B.lab.time = 8; B.exp.time = 28; B.exp.cost = 300; B.tur.time = 9; B.tur.hp = 340; B.tur.hit = { wrk: 9, gun: 9, fast: 9, art: 9, bld: 0 }; B.exp.hp = 1200; B.hq.hp = 2400; D.razeAll = true; D.mend = { wait: 6, rate: 0.012 }; /* 沒被打 wait 秒後，每秒回幾成：一波沒拆掉，八十幾秒就補滿 */ B.hq.tip = '所有基地都被拆光才算輸。'; /* 12-29 使用者：主堡血太多（以前 7000），一波夠多的兵要偷得掉一座；改成拆光所有主堡才贏 */ B.hq.hit = { wrk: 5, gun: 5, fast: 5, art: 5, bld: 0 }; B.bar.hp = 600;
+  U.wrk.cost = 90; /* 太便宜的話貪經濟沒有風險 */ U.wrk.time = 6; B.bar.time = 8; B.lab.cost = 100; B.lab.time = 8; B.exp.time = 28; B.exp.cost = 300; B.tur.time = 9; B.tur.hp = 420; B.tur.hit = { wrk: 18, gun: 18, fast: 18, art: 18, bld: 0 }; /* 12-29 使用者：碉堡好爛（以前 340 血、打 9）。兩座能打光 6 個槍兵，對 12 個換 3 個（tools/sim/fort.js） */ B.exp.hp = 1200; B.hq.hp = 2400; D.razeAll = true; D.loseTech = true; D.mend = { wait: 6, rate: 0.012 }; /* 沒被打 wait 秒後，每秒回幾成：一波沒拆掉，八十幾秒就補滿 */ B.hq.tip = '所有基地都被拆光才算輸。'; /* 12-29 使用者：主堡血太多（以前 7000），一波夠多的兵要偷得掉一座；改成拆光所有主堡才贏 */ B.hq.hit = { wrk: 5, gun: 5, fast: 5, art: 5, bld: 0 }; B.bar.hp = 600;
   D.bell = 0.07; D.bellUp = 3.5; Object.assign(B.exp, { hit: B.hq.hit, range: B.hq.range, every: B.hq.every, quiet: true }); // 躲進基地的工兵會一起開火；敲鐘時三倍半。分基地要有工兵躲著才會開火
   D.watch = [[37, 11], [38, 33], [37, 51]]; D.watchR = 230; D.watchN = 8; // 哨塔：大部隊過半場就示警，小隊抓不到
   U.wrk.squad = [4, 1.2]; // 一批工兵：基本幾秒、每多一個加幾秒

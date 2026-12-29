@@ -33,8 +33,8 @@
   }
   // 示範＝電腦替你按（12-29 使用者：示範打的，要跟人能做的一樣）：同一套牌、同三張指揮卡、同樣的 ①② 兵團和副官，沒有另外的規則。挑哪顆用電腦對手那一套眼光（foe.js）
   function make(g, P, X, opt = {}) {
-    const me = { why: '', log: [], mineT: -9 }, B = FOE.make(g, P, { X, diff: 'normal', style: opt.style, say: q => reason(g, P, X, q), did: (k, i, why) => { me.why = why; if (k === 'hot') me.hot = { i, t: g.t }; else if (k === 'mine') me.mineT = g.t; else me.pick = { i, t: g.t }; me.log.push([+g.t.toFixed(1), k === 'pick' ? i : k, why]); } });
-    me.think = dt => { if (!g.over) B.think(dt); };
+    const me = { why: '', log: [], mineT: -9 }, B = FOE.make(g, P, { X, diff: opt.diff || 'normal', style: opt.style, say: q => reason(g, P, X, q), did: (k, i, why) => { me.why = why; if (k === 'hot') me.hot = { i, t: g.t }; else if (k === 'mine') me.mineT = g.t; else me.pick = { i, t: g.t }; me.log.push([+g.t.toFixed(1), k === 'pick' ? i : k, why]); } });
+    g.p[P.o].inc = (K.diffs[opt.diff] || K.diffs.normal).inc; /* 兩邊同樣難度，收入也一樣 */ me.think = dt => { if (!g.over) B.think(dt); };
     return me;
   }
   const api = { DEMO, make, reason }; if (node) module.exports = api; else root.DEMO = api;
