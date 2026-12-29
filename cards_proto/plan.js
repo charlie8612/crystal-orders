@@ -238,7 +238,7 @@
     const next9 = (L, v, c) => { if (K.xNext) return true; const S = new Set(L), b = near1(bases(), c), l = army().filter(u => !S.has(u) && !u.air && !u.tour && !u.raw && ((u.sq || 'def') === 'def' || u.ret)); let n = val(l); for (const z of mine()) if (z.up && z.q && z.q[0] && U[z.q[0].k] && z.q[0].k !== 'wrk' && z.q[0].time - (z.qt || 0) < 12) n += U[z.q[0].k].cost; return n > 0 && (!b || b.k !== 'hq' || val(L) + n > v * 0.55); };
     function falling() {
       G.ret = (G.ret || []).filter(q => {
-        q.L = q.L.filter(u => { const ok = !u.dead && g.byId.has(u.id) && u.ret === q && u.sq === 'def'; if (!ok && u.ret === q) u.ret = null; if (ok && !K.xArr && hyp(u.x - q.x, u.y - q.y) < 85) { u.ret = null; u.mic = null; return false; } return ok; }); /* 到了就歸隊守家，不用等最後一個 */ if (!q.L.length) return false; const L = q.L, m = mid(L), Z = around(L, 215), th = P.threat(), d = hyp(m.x - q.x, m.y - q.y);
+        q.L = q.L.filter(u => { const ok = !u.dead && g.byId.has(u.id) && u.ret === q && (u.sq === 'def' || (u.sq === 'har' && !!u.crew && u.crew.st === 'back')) /* ② 往回走的路上還是 ② */; if (!ok && u.ret === q) u.ret = null; if (ok && !K.xArr && hyp(u.x - q.x, u.y - q.y) < 85) { u.ret = null; u.mic = null; return false; } return ok; }); /* 到了就歸隊守家，不用等最後一個 */ if (!q.L.length) return false; const L = q.L, m = mid(L), Z = around(L, 215), th = P.threat(), d = hyp(m.x - q.x, m.y - q.y);
         if (d < 120 || g.t - q.t > 60 || (!q.out && th && hyp(th.x - m.x, th.y - m.y) < 380 && bases().some(b => hyp(b.x - m.x, b.y - m.y) < 420))) { for (const u of L) { u.ret = null; u.mic = null; } return false; }
         const o2 = odds(L, Z), far = around(L, 330); if (Z.some(e => L.some(u => R.gap(u, e) < R.rangeOf(g, e) + 60))) { const turn = !q.hard && o2 > (q.turn ? 1 : 1.3) && odds(L, recent9(L, 450)) > (q.turn ? 0.9 : 1.05); if (!(!turn && q.hard && !K.xCross && block(m, q, L, 620, 185, true)) /* 他們擋在回家的路上：不從中間穿過去，下面的 trek 會繞開 */ && tac9(q, turn ? 'front' : 'kite', by9(L, Z, 330), { s: 'ret', goal: mid(Z), home: q, hard: q.hard, now: q.hard && !q.k9 })) { q.k9 = true; q.turn = turn; const l = L.filter(u => !u.tac); for (const u of l) u.mic = null; q.held = l.length ? trek(l, q, 'move') : 0; return true; } } if (q.hard) { // 玩家按的撤退：一定往回走。追兵貼上來又打得過，就邊退邊開火，但不停下來、不回頭
           const out = K.xOut ? [] : o2 > 0.8 ? L.filter(u => u.k !== 'art' && Z.some(e => hyp(e.x - u.x, e.y - u.y) < U[u.k].range + 6)) : [], run = L.filter(u => !out.includes(u)); for (const u of run) u.mic = null; for (const u of out) u.mic = { x: q.x, y: q.y, out: true, go: false, cx: m.x, cy: m.y };
@@ -537,6 +537,7 @@
     };
     function sting(L, q, other) { // 游擊隊：繞到側面集合 → 一起衝進去咬 → 溜走
       if (!L.length) { if (q.st !== 'home' && q.n0) told(q, 0); q.st = 'home'; q.L = null; q.big = 0; q.ask = false; return; } q.big = Math.max(q.big || 0, L.length); const few = !K.xFew && !q.ask && L.length < 3 && q.big >= 4; /* 四個以上出門，只剩一兩個：回去會合，不再一個一個送 */ const m = mid(L); if (q.n0 && L.length > q.n0) q.n0 = L.length; for (const u of L) u.crew = q;
+      if (q.st === 'back') return T2.step(L, q); // 玩家的 ② 正在往回走（team.js）
       if (q.st === 'home') { const B2 = L.filter(u => u.raided); for (const u of B2) { u.raided = false; u.sq = 'def'; } if (B2.length === L.length) return void (P.info.har = ''); L = L.filter(u => u.sq === 'har'); }
       if (q.st === 'home') {
         const h = sneakHome(); P.info.har = '等人到齊'; const th = P.threat(), ready = (q.t -= 0.5) <= 0 && !(th && th.v > val(L) && hyp(th.x - m.x, th.y - m.y) < 420) && (!queued('har') || L.length >= 4) && (!q.v || val(L) > q.v * 0.5 || g.t - q.back > 16);
@@ -545,7 +546,7 @@
         q.to = oreOf(s); q.sync = 0; const side = Math.abs(q.to.y - R.H / 2) > 120 ? q.to.y < R.H / 2 : g.rand() < 0.5, up = danger(q, side) > danger(q, !side) + 150 ? !side : side; depart(L, q, s, s0.id, up); return;
       }
       const home2 = why => { // 整隊一起走：主力在附近就去會合，不然退到最近的據點
-        if (q.n0) told(q, L.length, why); q.st = 'home'; q.t = 5; q.back = g.t; P.info.har = why; const M = P.out().filter(u => u.on), c = M.length > 2 ? mid(M) : null; for (const u of L) { u.wing = 0; u.slip = u.raided = false; u.mic = u.leg = null; }
+        if (q.n0) told(q, L.length, why); if (P.me && !K.xTeam && !q.out9) return T2.retreat(L, q, false); q.st = 'home'; q.t = 5; q.back = g.t; P.info.har = why; const M = P.out().filter(u => u.on), c = M.length > 2 ? mid(M) : null; for (const u of L) { u.wing = 0; u.slip = u.raided = false; u.mic = u.leg = null; }
         if (c && hyp(c.x - m.x, c.y - m.y) < 560 && (P.fight() ?? 9) > 0.7) { for (const u of L) { u.sq = 'atk'; u.on = true; } send(L, c.x, c.y, 'move'); return; } const h = haven(m); for (const u of L) { u.sq = 'def'; u.on = false; u.fwd = !!h.fort; } send(L, h.x, h.y, 'move'); fallBack(L, h);
       };
       const hides = q => [R.freeNear(g, (q.via.x + q.mid.x) / 2, q.via.y), q.mid, R.freeNear(g, q.mid.x - dir * 260, q.mid.y)]; // 可以躲的地方：由近到遠
@@ -867,7 +868,7 @@
       truck: { of: u => { if (u.sq !== 'truck' || u.card !== 'truck' || u.lift || u.air || u.stun > g.t) return false; const c = g.byId.get(u.car); return !!c && !c.dead && c.st === 'park'; }, stay: () => true }, // 車停在哪是玩家選的：主力還沒出門就先在車邊集合。sq 換掉，truck.js 會自己放人
     };
     const enlist = u => { u.sq = 'atk'; u.old = true; u.on = u.fwd = u.kept = false; u.leg = u.mic = u.cv = null; }; // 編進主力，自己走去會合
-    const T2 = (P.T2 = TEAM.make({ g, P, G, take, enlist, fallBack, send, news, mid })); // 兵團 ①②（team.js）
+    const T2 = (P.T2 = TEAM.make({ rest9: m => { const z = haven(m); if (!z.fort || mainFort()) return z; const f = nook(near1(bases(), m) || home); return { x: f.x, y: f.y }; }, /* ② 退去哪：主力也停在前線堡壘才去堡壘，不然回家 */ g, P, G, take, enlist, fallBack, send, news, mid })); // 兵團 ①②（team.js）
     const field = () => {
       if (K.xFwd || G.keep || G.atk.camp) return; const go = G.atk.st === 'attack' && team('atk').length > 0;
       for (const k in OUTLET) { const z = OUTLET[k], L = g.units.filter(u => u.o === o && !u.dead && u.k !== 'wrk' && z.of(u)); if (!L.length) continue;

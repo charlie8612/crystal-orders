@@ -198,8 +198,8 @@ if (on('倒數')) { // 存錢的秒數：真的等到買下去才算誤差。沒
 }
 
 if (on('開礦價')) { // 選單上寫多少就付多少：打開選單之後工兵少了，也照寫的付。拆：pick.js 的 X.dig(s, q9) 改回 X.dig(s)
-  const race = ['eat', 'raise'], w = world(5, { race, deck: kit(race) }), { g, X, P } = w; w.skip(120); w.put(0, 'wrk', 5, P.home.x, P.home.y + 60); g.p[0].gold = 2000; w.run(1); C('開得了選單', X.askMine() === 'aim'); const bill = X.aim.bill.map(q => ({ ...q })); const U9 = require('./lib.js').game().U.wrk.cost, base9 = bill.map(q => q.pay - q.n * U9); C('總價＝同一個基地價＋寫的工兵數', base9.every(v => v > 0 && v === base9[0]), base9);
-  let k = 0; for (const u of g.units) if (u.o === 0 && u.k === 'wrk' && !u.dead && k < 8) { u.dead = true; k++; } w.run(0.1); const now = X.quote(bill[0].s).pay; X.aimT = -9; const old = g.p[0].gold, e = X.choose(0), paid = (X.log[X.log.length - 1] || {}).cost; C('這時候重算會變（場面有擺成）', now !== bill[0].pay, [now, bill[0].pay]); C('扣的錢＝選單上寫的錢', paid === bill[0].pay && Math.abs(old - g.p[0].gold - paid) < 15, { e, paid, 寫: bill[0].pay, 扣: old - g.p[0].gold });
+  const race = ['eat', 'raise'], w = world(5, { race, deck: kit(race) }), { g, X, P } = w; w.skip(120); w.put(0, 'wrk', 5, P.home.x, P.home.y + 60); g.p[0].gold = 2000; w.run(1); C('開得了選單', X.askMine() === 'aim'); const bill = X.aim.bill.map(q => ({ ...q })); const base9 = bill.map(q => q.pay); C('開礦一口價：每塊礦都一樣，不看缺幾個工兵', base9.every(v => v > 0 && v === base9[0]) && new Set(bill.map(q => q.n)).size > 1, bill.map(q => [q.pay, q.n]));
+  let k = 0; for (const u of g.units) if (u.o === 0 && u.k === 'wrk' && !u.dead && k < 8) { u.dead = true; k++; } w.run(0.1); const now = X.quote(bill[0].s).pay; X.aimT = -9; const old = g.p[0].gold, e = X.choose(0), paid = (X.log[X.log.length - 1] || {}).cost; C('少了八個工兵，價錢也不變', now === bill[0].pay, [now, bill[0].pay]); C('扣的錢＝選單上寫的錢', paid === bill[0].pay && Math.abs(old - g.p[0].gold - paid) < 15, { e, paid, 寫: bill[0].pay, 扣: old - g.p[0].gold });
 }
 
 if (on('剋你')) { // 八台衝車打八個槍兵：人數一樣但是被剋，衝出去要寫「他的兵剋你」；五台對三個不能寫「他人比較多」。拆：pool.js 的 S.home9 改回只看 S.sit.home.d

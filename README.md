@@ -47,6 +47,7 @@ python3 -m http.server 8000
 歡迎 fork 去改，也歡迎直接在這裡一起做：
 
 - 玩到怪的地方、有想法，開一個 issue。附上結束畫面的「複製這場的紀錄」最好，我們可以把那一場重跑出來。
+- 在正式網址玩的時候，對局過程（按了什麼、兵在哪裡）會自動傳回來，用來改遊戲。不含名字或帳號，30 天後刪除，暫停頁可以關掉。自己架的不會傳。
 - 要改程式，開 pull request。大一點的改動先開 issue 講一聲，免得跟正在做的撞到。
 - 送之前跑相關的檢查，例如 `node cards_proto/tests/keep.js`（需要 Node.js 和 `playwright-core`）。
 
@@ -97,6 +98,7 @@ Comments in the code are in Traditional Chinese.
 Fork it and make it yours, or work on it here with us:
 
 - Found something odd, or have an idea? Open an issue, in English or Chinese. If you can, paste the match record from the end screen (「複製這場的紀錄」) so we can replay that exact game.
+- On the official site, match data (what was pressed, where units were) is sent back automatically to help improve the game. No names or accounts, deleted after 30 days, and you can turn it off on the pause screen. Self-hosted copies send nothing.
 - For code changes, open a pull request. For anything large, open an issue first so it doesn't collide with work in progress.
 - Run the relevant checks before sending, for example `node cards_proto/tests/keep.js` (needs Node.js and `playwright-core`).
 
