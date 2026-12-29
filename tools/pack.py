@@ -1,4 +1,4 @@
-# 打包試玩版：python3 -I tools/pack.py 來源 目的(不可已存在) 版號 開始頁小字
+# 打包：python3 -I tools/pack.py 來源 目的(不可已存在) 版號 開始頁小字
 # 1) 照 index.html 列的 <script> 收檔  2) 帶上圖（beast/、face/）  3) 改版號  4) 把兵名換成跟畫一致的名字（只動打包出來的那份）
 import sys, os, shutil, re
 src, out, ver, sub = sys.argv[1:5]; assert not os.path.exists(out), '目的資料夾已存在，換個名字'
