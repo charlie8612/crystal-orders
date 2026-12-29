@@ -23,16 +23,16 @@
   Object.assign(D.overload, { at: 660, warn: 615, warnText: '11:00 起雙方主基地會自己掉血，基地多的掉得慢一半' }); D.ups.inc.cost = [175, 300, 450]; D.ups.inc.gain = 0.2; /* 所有升級最高 3 級 */ D.ups.atk.cost = [250, 400, 600, 800, 1000]; D.ups.arm = { name: '升級護甲', cost: [250, 400, 600, 800], gain: 0.07, time: 0 };
   // 科技：同一種錢，但要花時間、一次只能研究一項，越後面越貴。三條路線各兩級，每一級都多一種「本來做不到的事」
   D.units.art.shell = 300; // 砲彈飛多快（《晶礦戰線》是 260）。260 的時候打出去兵看到就躲開，瞄準時圈內有兩三個、真的打到只剩一個，帶砲來也打不掉碉堡。再快到 320，混編守碉堡會比不蓋還差
-  D.tech = { cost: [150, 200, 250, 300, 350, 400], stimSpd: 1.25, stimRate: 0.66, heal: 7, longGun: 1.3, podSpd: 175, flak: 1.6, drop: [8, 12], dropCost: 40 };
+  D.tech = { cost: [150, 200, 250, 300, 350, 400], stimSpd: 1.25, stimRate: 0.66, heal: 7, longGun: 1.3, podSpd: 175, flak: 1.6, drop: [5, 8], dropCost: 20 /* 剛好打光一個礦的工兵就好，不是拿來拆主堡的（12-29 使用者；以前 8、12 個，40 元） */ };
   D.split = { w: 0.12, a: 0.08 }; // 每種兵分開升：武器每級傷害 +12%，護甲每級少受 8%，各 3 級封頂
   for (const k of ['gun', 'fast', 'art']) for (const [t, n] of [['w', '武器'], ['a', '護甲']]) D.ups[t + k] = { name: U[k].name + n, cost: [150, 225, 325], time: 0, say: v => `${U[k].name}${n} +${v}${v > 2 ? '，升滿了' : ''}` };
   Object.assign(D.ups, {
     stim: { name: '強化藥劑', tech: true, max: 2, need: 'lab', time: 14, done: ['藥劑完成：槍兵射得更快、跑得更快', '急救完成：全軍沒挨打時會自己回血'] },
     siege: { name: '重砲', tech: true, max: 2, need: 'lab', time: 14, done: ['重砲完成：可以練砲車了', '長砲管完成：砲車射程多三成'] },
-    drop: { name: '空投', tech: true, max: 2, need: 'lab', time: 14, done: ['空投完成：可以把兵直接丟到他後面', '大運輸艇完成：一次載 12 個，落地先衝刺'] },
+    drop: { name: '空投', part: 0.5, /* 科技價錢打幾折 */ tech: true, max: 2, need: 'lab', time: 14, done: ['空投完成：可以把兵直接丟到他後面', '大運輸艇完成：一次載 8 個，落地先衝刺'] },
   });
   // 練兵快一點；主基地自己也會開火，早早衝過來要付出代價
-  U.wrk.cost = 90; /* 太便宜的話貪經濟沒有風險 */ U.wrk.time = 6; B.bar.time = 8; B.lab.cost = 100; B.lab.time = 8; B.exp.time = 28; B.exp.cost = 300; B.tur.time = 9; B.tur.hp = 340; B.tur.hit = { wrk: 9, gun: 9, fast: 9, art: 9, bld: 0 }; B.exp.hp = 1100; B.hq.hp = 7000; B.hq.hit = { wrk: 5, gun: 5, fast: 5, art: 5, bld: 0 }; B.bar.hp = 600;
+  U.wrk.cost = 90; /* 太便宜的話貪經濟沒有風險 */ U.wrk.time = 6; B.bar.time = 8; B.lab.cost = 100; B.lab.time = 8; B.exp.time = 28; B.exp.cost = 300; B.tur.time = 9; B.tur.hp = 340; B.tur.hit = { wrk: 9, gun: 9, fast: 9, art: 9, bld: 0 }; B.exp.hp = 1200; B.hq.hp = 2400; D.razeAll = true; D.mend = { wait: 6, rate: 0.012 }; /* 沒被打 wait 秒後，每秒回幾成：一波沒拆掉，八十幾秒就補滿 */ B.hq.tip = '所有基地都被拆光才算輸。'; /* 12-29 使用者：主堡血太多（以前 7000），一波夠多的兵要偷得掉一座；改成拆光所有主堡才贏 */ B.hq.hit = { wrk: 5, gun: 5, fast: 5, art: 5, bld: 0 }; B.bar.hp = 600;
   D.bell = 0.07; D.bellUp = 3.5; Object.assign(B.exp, { hit: B.hq.hit, range: B.hq.range, every: B.hq.every, quiet: true }); // 躲進基地的工兵會一起開火；敲鐘時三倍半。分基地要有工兵躲著才會開火
   D.watch = [[37, 11], [38, 33], [37, 51]]; D.watchR = 230; D.watchN = 8; // 哨塔：大部隊過半場就示警，小隊抓不到
   U.wrk.squad = [4, 1.2]; // 一批工兵：基本幾秒、每多一個加幾秒
@@ -83,7 +83,7 @@
   const tech = {
     stim: { name: '藥劑', art: 'stim', lv: [['槍兵射快、跑快', '適合早點打'], ['沒挨打就回血', '越打越耐打']] },
     siege: { name: '重砲', art: 'art', lv: [['可以練砲車', '剋槍兵、拆建築'], ['射程多三成', '碉堡打不到你']] },
-    drop: { name: '空投', art: 'ship', lv: [['兵丟到他礦區', '載 8 個，怕碉堡'], ['一次載 12 個', '落地先衝刺']] },
+    drop: { name: '空投', art: 'ship', lv: [['兵丟到他礦區', '載 5 個，怕碉堡'], ['一次載 8 個', '落地先衝刺']] },
   };
   const K = {
     sharp: true, // 每一隻兵下完命令之後，再自己看一步（sharp.js）；false＝整場都用舊的副官
@@ -119,10 +119,10 @@
       raid: { open: 'raid', name: '車隊騷擾', like: { raid: 1.6, fast: 0.4 }, brave: 1.1, pre: { fast: 1.2 }, dig: [{ n: 3, at: 15 }] },
       wall: { open: 'wall', name: '碉堡穩守', like: { wall: 0.3, inc: 0.4, exp: 0.4, art: 0.6 }, brave: 1.3, pre: { wall: 1.2, gun: 0.6 }, dig: [{ tur: 2, n: 4 }] },
     },
-    diffs: { // 12-29 使用者：電腦跟人要完全一樣（同樣的按鈕、副官、收入）。難度只差兩件事：想多久、多常按錯。wait：每次選擇之間想幾秒。slip：多常隨便選。calm：幾秒前不會主動打過來。feed：電腦是吃家的時候，幾成的手會想到要餵（沒寫就是每一手都想）
-      easy: { name: '新手', wait: [6, 10], slip: 0.5, inc: 1, calm: 120, feed: 0.5, desc: '想很久、常按錯，前兩分鐘不會打過來' },
+    diffs: { // 12-29 使用者：電腦跟人用同樣的按鈕、同樣的副官和規則。難度差三件事：收入幾倍（inc，使用者說可以拿來分難度）、想多久、多常按錯。wait：每次選擇之間想幾秒。slip：多常隨便選。calm：幾秒前不會主動打過來。feed：電腦是吃家的時候，幾成的手會想到要餵（沒寫就是每一手都想）
+      easy: { name: '新手', wait: [5, 8], slip: 0.45, inc: 0.8, calm: 120, feed: 0.5, desc: '收入八折，想很久，前兩分鐘不會打過來' },
       normal: { name: '普通', wait: [2.4, 4.4], slip: 0.12, inc: 1, calm: 0, desc: '規則和收入跟你一樣，偶爾按錯' },
-      hard: { name: '困難', wait: [0.8, 1.6], slip: 0, inc: 1, calm: 0, desc: '規則和收入跟你一樣，出手很快' },
+      hard: { name: '困難', wait: [0.8, 1.6], slip: 0, inc: 1.1, calm: 0, desc: '收入多一成，出手很快' },
     },
   };
   // ---------- 三個種族（設計文件第 7 節「細節」那一列）：要調的數字全在這裡 ----------
@@ -153,7 +153,7 @@
       raise: { size: 1.6, wait: 0.7, lost: 0.6, ripe: 0, idle: 0, near: 1.2 }, rope: { now: 0.4, front: 0.9, busy: 0.4, odds: 0.7, wait: 0.5, lock: [0.15, 1.2] } }, // 撿家：到貨不用等值幾分；落空＝晚幾秒才買得到自己那張；錢卡在繩子上
     rich: { at: 600, small: 250, use: 0.7, most: 4, wait: 1.5 }, // 錢超過 at，三張卻都不到 small 元：練兵那張換成一次多練幾隊（花掉手上幾成、最多幾隊、換牌後幾秒才換）
     // 交戰拉長：打在兵、工兵、房子身上的傷害打幾折，tur＝碉堡和基地打兵。有人選種族的場次才用，三族一樣
-    long: { unit: 0.5, tur: 0.5, wrk: 1, bld: 0.8, late: { at: 540, warn: 495, dps: 70, warnText: '9:00 起雙方主基地會自己掉血，基地多的掉得慢一半' } }, // late：打得比較久，所以提早兩分鐘開始掉血、掉得比較快，才不會超過 11 分鐘
+    long: { unit: 0.5, tur: 0.5, wrk: 1, bld: 0.8, late: { at: 540, warn: 495, dps: 24, warnText: '9:00 起雙方的基地都會自己掉血，基地多的掉得慢一半', text: '基地開始自己掉血，多的那邊掉得慢' } }, // late：打得比較久，所以提早兩分鐘開始掉血、掉得比較快，才不會超過 11 分鐘
     debt: { id: 'debt', name: '借家', line: '錢不夠也能先拿，之後再還', how: '欠著的時候不能再買；去打他的房子可以抵債。欠超過 200，家門口會掛紅旗，他會趁機來打', beat: '他掛紅旗的時候打過去', color: '#ff6b6b',
       start: 250, per: 300,          // 開場的錢；一座還有礦的基地最多欠多少
       flag: [200, 400],              // 欠超過多少掛一面、兩面旗
@@ -214,7 +214,7 @@
     home: [0.2, 2, 5, 6], // 「守家」開著：留全部的幾成在家、最少、最多幾個；全部不到第四個數就先不留
     hp: 0.5,         // 血剩幾成以下不去
     rest: 12,        // ② 回來以後休息幾秒再出去
-    gap: 8,          // 隔幾秒才補一次人
+    gap: 8, dive: 1, calm: 3 /* dive：正面打起來幾秒後 ② 就衝。calm：上一趟回來至少躲幾秒 */,          // 隔幾秒才補一次人
   };
   K.main = { // 主力是哪一群（設計文件 P11，sit.js 的 region）
     more: 2, wait: 3, tap: 4, max: 6, // 另一群的人數是現在主力的幾倍、連續幾秒才換人；玩家幾秒內剛按過、正在打的先不換，但最多拖到第幾秒

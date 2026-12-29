@@ -107,6 +107,7 @@
     const L = [[x, y]], f = field(g, cellOf(tx, ty), 0, sneak, cellOf(x, y)); let n = cellOf(x, y); for (let s = 0; s < 120 && f[n] > 0; s++) { const a = n % GX, b = (n - a) / GX; let m = -1, v = f[n]; for (const [dx, dy] of NB) { const p = a + dx, q = b + dy; if (p < 0 || q < 0 || p >= GX || q >= GY) continue; const i = idx(p, q); if (g.block[i] || (dx && dy && (g.block[idx(p, b)] || g.block[idx(a, q)]))) continue; if (f[i] < v) { v = f[i]; m = i; } } if (m < 0) break; n = m; L.push([(n % GX + 0.5) * C, (Math.floor(n / GX) + 0.5) * C]); } L.push([tx, ty]); return L;
   }
   // ---------- 視野 ----------
+  const bare = (g, b) => !!(D.razeAll && g.noHq && g.noHq[b.o] && B[b.k].base); // 主基地沒了，剩下的基地位置對手都看得到，不用滿地圖找
   function vision(g) {
     for (const p of g.p) {
       p.vis.fill(0);
@@ -114,8 +115,8 @@
       for (const u of g.units) if (u.o === p.o) mark(u.x, u.y, U[u.k].sight * (g.dim || 1)); /* dim：關燈（deck/lights.js），平常沒有 */
       for (const b of g.blds) if (b.o === p.o) mark(b.x, b.y, b.up ? b.eye || B[b.k].sight : 70);
       if (p.scans) { p.scans = p.scans.filter(q => q.until > g.t); for (const q of p.scans) mark(q.x, q.y, q.r); } // 掃描
-      for (const b of g.blds) if (b.o !== p.o && seesB(p, b)) p.ghosts.set(b.id, { id: b.id, k: b.k, o: b.o, x: b.x, y: b.y, cx: b.cx, cy: b.cy, w: b.w, h: b.h, r: b.r, hp: b.hp, max: b.max, up: b.up, t: b.t, seen: g.t });
-      for (const [id, q] of p.ghosts) if (!g.byId.has(id) && seesB(p, q)) p.ghosts.delete(id);
+      for (const b of g.blds) if (b.o !== p.o && (seesB(p, b) || bare(g, b))) p.ghosts.set(b.id, { id: b.id, k: b.k, o: b.o, x: b.x, y: b.y, cx: b.cx, cy: b.cy, w: b.w, h: b.h, r: b.r, hp: b.hp, max: b.max, up: b.up, t: b.t, seen: g.t });
+      for (const [id, q] of p.ghosts) if (!g.byId.has(id) && (seesB(p, q) || bare(g, q))) p.ghosts.delete(id);
     }
   }
   const sees = (g, o, x, y) => !!g.p[o].vis[cellOf(x, y)];
@@ -425,7 +426,7 @@
     const x = (cx + d.w / 2) * C, y = (cy + d.h / 2) * C, w = g.units.filter(u => u.o === o && u.k === 'wrk' && !u.task && !u.dead).sort((a, b) => hyp(a.x - x, a.y - y) + (a.load ? 40 : 0) + (a.ore && a.ore.gold ? 300 : 0) - hyp(b.x - x, b.y - y) - (b.load ? 40 : 0) - (b.ore && b.ore.gold ? 300 : 0))[0]; if (!w) return '沒有工兵了';
     g.p[o].gold -= d.cost; g.p[o].stats.spent += d.cost; w.task = { k, cx, cy, cost: d.cost }; w.wp = null; return null;
   }
-  const techs = p => Object.keys(D.ups).reduce((n, k) => n + (D.ups[k].tech ? p.lv[k] : 0), 0), upCost = (g, o, k) => (D.ups[k].tech ? (g.p[o].lv[k] < D.ups[k].max ? D.tech.cost[techs(g.p[o])] : undefined) : D.ups[k].cost[g.p[o].lv[k]]); // 科技：學得越多，下一個越貴
+  const techs = p => Object.keys(D.ups).reduce((n, k) => n + (D.ups[k].tech ? p.lv[k] : 0), 0), upCost = (g, o, k) => (D.ups[k].tech ? (g.p[o].lv[k] < D.ups[k].max ? Math.round(D.tech.cost[techs(g.p[o])] * (D.ups[k].part || 1)) : undefined) : D.ups[k].cost[g.p[o].lv[k]]); // 科技：學得越多，下一個越貴
   function canUp(g, o, k) { const p = g.p[o], c = upCost(g, o, k), d = D.ups[k]; if (p.doing && (!D.tech || d.time)) return '正在升級'; if (c == null) return '已經滿級'; if (d.need && !has(g, o, d.need)) return `要先蓋${B[d.need].name}`; if (cash(g, o) < c) return '錢不夠'; return null; }
   function upgrade(g, o, k) { const e = canUp(g, o, k); if (e) return e; const p = g.p[o], c = upCost(g, o, k); p.gold -= c; p.stats.spent += c; if (!D.ups[k].time) { p.lv[k]++; p.upT = g.t; say(g, o, 'good', D.ups[k].say ? D.ups[k].say(p.lv[k]) : k === 'inc' ? `採集 ${p.lv[k]} 級，每趟帶回 ${Math.round(D.eco.load * (1 + D.ups.inc.gain * p.lv.inc + (p.incAdd || 0)))}` : k === 'spd' ? `引擎 ${p.lv[k]} 級，突襲車更快` : k === 'arm' ? `護甲 ${p.lv[k]} 級，全軍少受 ${Math.round(D.ups.arm.gain * 100 * p.lv[k])}% 傷害` : `武器 ${p.lv[k]} 級，傷害 +10%`); } else p.doing = { k, t: 0, time: D.ups[k].time }; return null; }
   // 每秒收入估計：算實際在採的工兵
@@ -447,13 +448,21 @@
     for (const p of g.p) if (p.wkT && g.t > p.wkT) { say(g, p.o, 'good', `打掉 ${p.wk} 個工兵，他每秒少賺 ${(p.wk * D.eco.rate * (1 + D.ups.inc.gain * g.p[1 - p.o].lv.inc)).toFixed(1)}${p.loot ? `，搶到 ${p.loot}` : ''}`, p.wkX, p.wkY); p.wk = 0; p.loot = 0; p.wkT = 0; }
     for (const p of g.p) p.pops = p.pops.filter(q => g.t - q.t < 1);
     if ((g.histT -= dt) <= 0) { g.histT = 5; for (const o of [0, 1]) g.p[o].hist.push({ t: Math.round(g.t), inc: income(g, o), army: g.units.reduce((s, u) => s + (u.o === o && u.k !== 'wrk' ? U[u.k].cost : 0), 0), wrk: g.units.reduce((s, u) => s + (u.o === o && u.k === 'wrk'), 0), gold: Math.floor(g.p[o].gold) }); }
-    judge(g);
+    if (D.mend && g.t < (g.late || D.overload).at) for (const b of g.blds) if (B[b.k].base && b.up && !b.dead && b.hp < b.max && g.t - (b.hurtT ?? -99) > D.mend.wait) b.hp = Math.min(b.max, b.hp + b.max * D.mend.rate * dt); // 基地沒人打就自己回血
+    (D.razeAll ? judge2 : judge)(g);
   }
   function judge(g) { // 主基地沒了就輸；五分鐘後主基地會自己掉血，不會拖成無限場
     const V = g.late || D.overload, m = [0, 1].map(o => g.blds.find(b => b.o === o && b.k === 'hq'));
     if (g.t >= V.warn && !g.warned) { g.warned = true; for (const o of [0, 1]) say(g, o, 'event', V.warnText); }
     if (g.t >= V.at && m[0] && m[1]) { if (!g.over5) { g.over5 = true; for (const o of [0, 1]) say(g, o, 'alarm', V.text); } const n = [0, 1].map(o => g.blds.filter(b => b.o === o && B[b.k].base && b.up).length); for (const o of [0, 1]) m[o].hp -= V.dps * (n[o] > n[1 - o] ? 0.5 : 1) / 30; if (m[0].hp <= 0 || m[1].hp <= 0) { g.byTime = true; const v = o => m[o].hp + g.p[o].stats.mined / 1e4; g.over = v(0) >= v(1) ? 'win' : 'lose'; } return; }
     if (!m[1]) g.over = 'win'; else if (!m[0]) g.over = 'lose';
+  }
+  function judge2(g) { // 拆光對面所有基地才算贏（12-29 使用者，D.razeAll）。蓋到一半的也算一座；同時沒有就比誰挖得多
+    const V = g.late || D.overload, L = [0, 1].map(o => g.blds.filter(b => b.o === o && B[b.k].base && !b.dead)), gone = g.noHq || (g.noHq = [false, false]);
+    for (const o of [0, 1]) if (!gone[o] && L[o].length && !L[o].some(b => b.k === 'hq')) { gone[o] = true; say(g, o, 'event', `主基地沒了，還剩 ${L[o].length} 座基地，守住就還沒輸`); say(g, 1 - o, 'event', `他的主基地倒了，再拆 ${L[o].length} 座就贏`); }
+    if (g.t >= V.warn && !g.warned) { g.warned = true; for (const o of [0, 1]) say(g, o, 'event', V.warnText); }
+    if (g.t >= V.at) { if (!g.over5) { g.over5 = true; for (const o of [0, 1]) say(g, o, 'alarm', V.text); } for (const o of [0, 1]) for (const b of L[o]) { b.hp -= V.dps * (L[o].length > L[1 - o].length ? 0.5 : 1) / 30; if (b.hp <= 0) { b.dead = true; g.byTime = true; for (let i = 0; i < g.block.length; i++) if (g.block[i] === b.id) g.block[i] = 0; g.ver++; g.fields.clear(); say(g, o, 'lost', `${B[b.k].name}撐不住，倒了`, b.x, b.y); } } }
+    const n = L.map(l => l.filter(b => !b.dead).length); if (n[0] && n[1]) return; if (n[0] || n[1]) { g.over = n[0] ? 'win' : 'lose'; return; } g.over = g.p[0].stats.mined >= g.p[1].stats.mined ? 'win' : 'lose';
   }
   const api = { moveTo, unstick, turn, fire, damage, say, fx, rangeOf, meld, scrap, cash, owed, credit, flags, grab, unload, lay, D, C, addB, spawn, arrive: muster, GX, GY, W, H, make, step, order, attack, lift, spdOf, techs, train, canTrain, build, canPlace, upgrade, canUp, upCost, income, has, pop, sees, canSee, gap, freeNear, clear, field, cellOf, hyp, clamp, acquire, maker, popMax, workers, mines, hqs, path };
   if (typeof module !== 'undefined') module.exports = api; else root.RTS = api;
