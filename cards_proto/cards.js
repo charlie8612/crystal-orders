@@ -34,7 +34,7 @@
   // 練兵快一點；主基地自己也會開火，早早衝過來要付出代價
   U.wrk.cost = 90; /* 太便宜的話貪經濟沒有風險 */ U.wrk.time = 6; B.bar.time = 8; B.lab.cost = 100; B.lab.time = 8; B.exp.time = 28; B.exp.cost = 300; B.tur.time = 9; B.tur.hp = 420; B.tur.hit = { wrk: 18, gun: 18, fast: 18, art: 18, bld: 0 }; /* 12-29 使用者：碉堡好爛（以前 340 血、打 9）。兩座能打光 6 個槍兵，對 12 個換 3 個（tools/sim/fort.js） */ B.exp.hp = 1200; B.hq.hp = 2400; D.razeAll = true; D.loseTech = true; D.mend = { wait: 6, rate: 0.012 }; /* 沒被打 wait 秒後，每秒回幾成：一波沒拆掉，八十幾秒就補滿 */ B.hq.tip = '所有基地都被拆光才算輸。'; /* 12-29 使用者：主堡血太多（以前 7000），一波夠多的兵要偷得掉一座；改成拆光所有主堡才贏 */ B.hq.hit = { wrk: 5, gun: 5, fast: 5, art: 5, bld: 0 }; B.bar.hp = 600;
   D.bell = 0.07; D.bellUp = 3.5; Object.assign(B.exp, { hit: B.hq.hit, range: B.hq.range, every: B.hq.every, quiet: true }); // 躲進基地的工兵會一起開火；敲鐘時三倍半。分基地要有工兵躲著才會開火
-  D.watch = [[37, 11], [38, 33], [37, 51]]; D.watchR = 230; D.watchN = 8; // 哨塔：大部隊過半場就示警，小隊抓不到
+  D.watch = [[37, 11], [38, 33], [37, 51]]; D.watchR = 230; D.watchN = 8; B.post = { name: '哨塔', hp: 240, w: 1, h: 1, cost: 0, time: 0, sight: 0 }; /* 打得掉，倒了就不再示警、不能重蓋（12-30 使用者）。八個槍兵約三秒 */ // 哨塔：大部隊過半場就示警，小隊抓不到
   U.wrk.squad = [4, 1.2]; // 一批工兵：基本幾秒、每多一個加幾秒
   const S = {
     def: { id: 'def', name: '保守', color: '#4f9dff', group: '守軍', does: '守住自己的基地，哪裡被打就去哪裡' },

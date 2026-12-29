@@ -30,6 +30,7 @@
       g.sites.push(site);
     }
     for (const o of [0, 1]) { const s = g.sites.find(q => q.main && q.side === o); addB(g, o, 'hq', s.cx, s.cy, true); for (let i = 0; i < D.start.workers; i++) spawn(g, o, 'wrk', s.x + (o ? -1 : 1) * (40 + (i % 2) * 14), s.y + (i - D.start.workers / 2) * 16); g.p[o].home = s; const [rx, ry] = g.map.rally; g.p[o].rally = { x: (o ? GX - rx - 0.5 : rx + 0.5) * C, y: (o ? GY - ry - 0.5 : ry + 0.5) * C }; }
+    if (D.watch && B.post) { g.posts = []; for (const o of [0, 1]) for (const [x, y] of D.watch) { const up = !!g.flip !== (o === 1), cx = o ? GX - 1 - x : x, cy = up ? GY - 1 - y : y, b = { id: g.nid++, b: true, k: 'post', o, cx, cy, w: 1, h: 1, x: (cx + 0.5) * C, y: (cy + 0.5) * C, r: C / 2, hp: B.post.hp, max: B.post.hp, t: 0, up: true, q: [], qt: 0, cd: 0, rally: null, tgt: null, ang: 0 }; g.posts.push(b); g.byId.set(b.id, b); } } // 哨塔：不擋路、不算在 g.blds 裡（特別牌、副官挑目標都不會選到它），但是有血、打得掉
     for (let i = 0; i < GX * GY; i++) if (i % GX < 16) g.p[0].seen[i] = g.p[1].seen[GX * GY - 1 - i] = 1; // 自己家這邊的地形一開始就認得
     vision(g); return g;
   }
@@ -116,6 +117,7 @@
       for (const b of g.blds) if (b.o === p.o) mark(b.x, b.y, b.up ? b.eye || B[b.k].sight : 70);
       if (p.scans) { p.scans = p.scans.filter(q => q.until > g.t); for (const q of p.scans) mark(q.x, q.y, q.r); } // 掃描
       for (const b of g.blds) if (b.o !== p.o && (seesB(p, b) || bare(g, b))) p.ghosts.set(b.id, { id: b.id, k: b.k, o: b.o, x: b.x, y: b.y, cx: b.cx, cy: b.cy, w: b.w, h: b.h, r: b.r, hp: b.hp, max: b.max, up: b.up, t: b.t, seen: g.t });
+      if (g.posts) for (const b of g.posts) if (b.o !== p.o && !b.spot && seesB(p, b)) b.spot = true; // 對方看過這座哨塔了
       for (const [id, q] of p.ghosts) if (!g.byId.has(id) && (seesB(p, q) || bare(g, q))) p.ghosts.delete(id);
     }
   }
@@ -196,10 +198,10 @@
     if (!e.b && e.k !== 'wrk') { const c = bf(g, e.o, 'def'); if (c) n *= 1 - c; } if (!src.b) { const c = bf(g, src.o, 'atk'); if (c) n *= 1 + c; }
     if (D.cover && !e.b && e.k !== 'wrk') { if (g.t - (e.covT || -9) > 0.5) { e.covT = g.t; e.cov = g.blds.some(b => b.k === 'tur' && b.o === e.o && b.up && !b.dead && hyp(b.x - e.x, b.y - e.y) < D.cover.r); } if (e.cov) n *= 1 - D.cover.cut; } // 站在自己碉堡旁邊
     if (e.gift && e.gift.tough) n *= e.gift.tough; if (e.dash > g.t) n *= D.dash.hurt; if (D.showGood && !e.b && !src.b && def(src).good && def(src).good.includes(e.k) && g.t - (e.goodT || -9) > 0.9) { e.goodT = g.t; fx(g, { k: 'good', x: e.x, y: e.y, o: src.o, life: 0.7 }); } if (g.race) nick(g, src, e, Math.min(n, e.hp)); e.hp -= n; e.hit = 0.12; e.hurtT = g.t; e.by = src.id;
-    const p = g.p[e.o]; if (!p.alert || g.t - p.alert.t > 8 || hyp(p.alert.x - e.x, p.alert.y - e.y) > 220) { if (e.b || e.k === 'wrk') { say(g, e.o, 'alarm', e.b ? `${d.name}被攻擊` : '工兵被攻擊', e.x, e.y); p.alert = { t: g.t, x: e.x, y: e.y }; } } else p.alert.t = g.t;
+    const p = g.p[e.o]; if (!p.alert || g.t - p.alert.t > 8 || hyp(p.alert.x - e.x, p.alert.y - e.y) > 220) { if (e.k === 'post') { /* 哨塔自己會示警，不另外叫 */ } else if (e.b || e.k === 'wrk') { say(g, e.o, 'alarm', e.b ? `${d.name}被攻擊` : '工兵被攻擊', e.x, e.y); p.alert = { t: g.t, x: e.x, y: e.y }; } } else p.alert.t = g.t;
     if (e.hp <= 0) {
       e.dead = true; if (g.deck) g.deck.gone(g, e, src); if (g.race && !e.b) fell(g, e); if (e.k === 'wrk') { if (D.panic) for (const w of g.units) if (w.o === e.o && w.k === 'wrk' && !w.dead && !w.task && hyp(w.x - e.x, w.y - e.y) < D.panic) w.fear = Math.max(w.fear || 0, g.t + (D.panicT || 4)); /* 有同伴被打死：附近的工兵馬上去躲 */ const q = g.p[src.o]; q.wk = (q.wk || 0) + 1; q.stats.wk = (q.stats.wk || 0) + 1; if (src.crew) { src.crew.k++; if (D.loot && (src.sq === 'har' || src.sq === 'drop')) src.crew.loot += D.loot; } q.wkT = q.wkT || g.t + 1.2; q.wkX = e.x; q.wkY = e.y; if (D.loot && (src.sq === 'har' || src.sq === 'drop' || src.decoy)) { q.gold += D.loot; q.loot = (q.loot || 0) + D.loot; q.stats.loot = (q.stats.loot || 0) + D.loot; q.pops.push({ x: e.x, y: e.y, n: D.loot, t: g.t }); } } const k = g.p[src.o].stats, v = d.cost || 0; k.kills++; k.killValue += v; if (!e.b && e.k !== 'wrk') { const m = k.by || (k.by = {}); m[e.k] = (m[e.k] || 0) + v; } g.p[e.o].stats.lost += v; fx(g, { k: e.b ? 'boom' : 'die', x: e.x, y: e.y, r: e.b ? e.w * C * 0.7 : e.r, o: e.o, u: e.k, life: e.b ? 0.9 : 0.5 });
-      if (e.b) { for (let i = 0; i < g.block.length; i++) if (g.block[i] === e.id) g.block[i] = 0; g.ver++; g.fields.clear(); say(g, e.o, 'lost', `${d.name}被摧毀`, e.x, e.y); say(g, src.o, 'good', `摧毀敵方${d.name}`, e.x, e.y); if (D.loseTech && e.k === 'lab') { const q = g.p[e.o], L = Object.keys(D.ups).filter(k => D.ups[k].tech && q.lv[k] > 0); if (L.length) { q.lost = q.lost || {}; for (const k of L) { q.lost[k] = Math.max(q.lost[k] || 0, q.lv[k]); q.lv[k] = 0; } const s = L.map(k => D.ups[k].name).join('、'); say(g, e.o, 'lost', `研究所沒了，失去${s}`, e.x, e.y); say(g, src.o, 'good', `他失去了${s}`, e.x, e.y); } } /* 研究所被拆，在那裡學的科技就沒了；重蓋好會拿回來（12-29 使用者） */ for (const it of e.q) g.p[e.o].gold += it.cost; }
+      if (e.b) { for (let i = 0; i < g.block.length; i++) if (g.block[i] === e.id) g.block[i] = 0; g.ver++; g.fields.clear(); say(g, e.o, 'lost', e.k === 'post' ? '哨塔被拆了，這條路不會再示警' : `${d.name}被摧毀`, e.x, e.y); say(g, src.o, 'good', e.k === 'post' ? '拆掉他的哨塔，他看不到這條路了' : `摧毀敵方${d.name}`, e.x, e.y); if (D.loseTech && e.k === 'lab') { const q = g.p[e.o], L = Object.keys(D.ups).filter(k => D.ups[k].tech && q.lv[k] > 0); if (L.length) { q.lost = q.lost || {}; for (const k of L) { q.lost[k] = Math.max(q.lost[k] || 0, q.lv[k]); q.lv[k] = 0; } const s = L.map(k => D.ups[k].name).join('、'); say(g, e.o, 'lost', `研究所沒了，失去${s}`, e.x, e.y); say(g, src.o, 'good', `他失去了${s}`, e.x, e.y); } } /* 研究所被拆，在那裡學的科技就沒了；重蓋好會拿回來（12-29 使用者） */ for (const it of e.q) g.p[e.o].gold += it.cost; }
     }
   }
   function fire(g, a, e) {
@@ -220,6 +222,7 @@
     let best = null, bs = 1e9; const o = a.o, sm = D.smart && undefined !== o && (a.b || a.k !== 'wrk'), r0 = sm ? rangeOf(g, a) : 0, near = sm && def(a).splash ? g.units.filter(e => e.o !== o && !e.dead && !e.hide && e.k !== 'wrk' && gap(a, e) < r + 60) : null;
     for (const e of g.units) if (e.o !== o && !e.dead && !e.hide) { const q = gap(a, e); if (q < r && sees(g, o, e.x, e.y)) { if (q < (def(a).min || -99)) continue; const s = sm && e.k !== 'wrk' ? worth(g, a, e, q, r0, near) - ((def(a).pri && def(a).pri[e.k] && a.k === 'fast') ? def(a).pri[e.k] * 0.5 : 0) : q + (e.k === 'wrk' ? (a.sq === 'har' || a.sq === 'drop' ? -130 : D.prey ?? 90) : 0) - (e.id === a.tgt ? 25 : 0) - ((def(a).pri && def(a).pri[e.k]) || 0) - (a.mic && e.k !== 'wrk' ? (def(a).good.includes(e.k) ? 45 : 0) + (1 - e.hp / e.max) * 35 : 0), s2 = g.deck ? g.deck.aim(g, a, e, s) : s; if (s2 < bs) { bs = s2; best = e; } } }
     if (!a.b && a.sq !== 'har') for (const e of g.blds) if (e.o !== o && !e.dead) { const q = gap(a, e); if (q < r && canSee(g, o, e)) { const s = q + (B[e.k].hit ? (a.b ? 999 : 60) : 200) - (e.id === a.tgt ? 25 : 0); if (s < bs) { bs = s; best = e; } } }
+    if (g.posts && !a.b && a.k !== 'wrk' && a.sq !== 'har' && !(a.sq === 'atk' && !a.on) /* 還在趕去跟主力會合的不停下來拆 */) for (const e of g.posts) if (e.o !== o && !e.dead) { const q = gap(a, e); if (q < r && canSee(g, o, e)) { const s = q + 210 - (e.id === a.tgt ? 25 : 0); if (s < bs) { bs = s; best = e; } } } // 哨塔：路過順手拆，有別的可打就先打別的
     return best;
   }
 
@@ -439,10 +442,11 @@
     for (const u of g.units) if (!u.dead) stepUnit(g, u, dt);
     for (const b of g.blds) if (!b.dead) stepBld(g, b, dt);
     if (g.pods && g.pods.length) stepPods(g, dt); if (g.race) stepRace(g); if (g.deck) g.deck.step(g, dt);
-    for (const s of g.shots) { s.t += dt; const q = Math.min(1, s.t / s.dur); s.x = s.x0 + (s.tx - s.x0) * q; s.y = s.y0 + (s.ty - s.y0) * q; if (q >= 1) { s.done = true; const n = 1; for (const e of g.units) if (e.o !== s.o && !e.dead && !e.hide) { const m = hyp(e.x - s.tx, e.y - s.ty) - e.r; if (m < s.r) damage(g, s.src, e, n * (m < s.r * 0.5 ? 1 : 0.6)); } for (const e of g.blds) if (e.o !== s.o && !e.dead && gap({ x: s.tx, y: s.ty, b: 1 }, e) < 4) damage(g, s.src, e, n); fx(g, { k: 'blast', x: s.tx, y: s.ty, r: s.r, life: 0.4 }); } }
+    for (const s of g.shots) { s.t += dt; const q = Math.min(1, s.t / s.dur); s.x = s.x0 + (s.tx - s.x0) * q; s.y = s.y0 + (s.ty - s.y0) * q; if (q >= 1) { s.done = true; const n = 1; for (const e of g.units) if (e.o !== s.o && !e.dead && !e.hide) { const m = hyp(e.x - s.tx, e.y - s.ty) - e.r; if (m < s.r) damage(g, s.src, e, n * (m < s.r * 0.5 ? 1 : 0.6)); } for (const e of g.posts ? g.blds.concat(g.posts) : g.blds) if (e.o !== s.o && !e.dead && gap({ x: s.tx, y: s.ty, b: 1 }, e) < 4) damage(g, s.src, e, n); fx(g, { k: 'blast', x: s.tx, y: s.ty, r: s.r, life: 0.4 }); } }
     g.shots = g.shots.filter(s => !s.done); separate(g);
     if (g.units.some(u => u.dead)) { for (const u of g.units) if (u.dead) { g.byId.delete(u.id); if (u.ore) u.ore.workers--; if (u.task) { g.p[u.o].gold += u.task.cost; say(g, u.o, 'warn', `去蓋${B[u.task.k].name}的工兵被打死了，錢退回來了`, u.x, u.y); } } g.units = g.units.filter(u => !u.dead); }
     if (g.blds.some(b => b.dead)) { for (const b of g.blds) if (b.dead) g.byId.delete(b.id); g.blds = g.blds.filter(b => !b.dead); }
+    if (g.posts && g.posts.some(b => b.dead)) { for (const b of g.posts) if (b.dead) g.byId.delete(b.id); g.posts = g.posts.filter(b => !b.dead); }
     if ((g.visT -= dt) <= 0) { g.visT = 0.15; vision(g); }
     for (const f of g.fx) f.t += dt; g.fx = g.fx.filter(f => f.t < f.life);
     for (const p of g.p) if (p.wkT && g.t > p.wkT) { say(g, p.o, 'good', `打掉 ${p.wk} 個工兵，他每秒少賺 ${(p.wk * D.eco.rate * (1 + D.ups.inc.gain * g.p[1 - p.o].lv.inc)).toFixed(1)}${p.loot ? `，搶到 ${p.loot}` : ''}`, p.wkX, p.wkY); p.wk = 0; p.loot = 0; p.wkT = 0; }
