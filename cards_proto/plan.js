@@ -103,7 +103,7 @@
       const pay = s.owe ? (cash() >= s.owe ? (p.gold -= s.owe, s.owe = 0, 0) : (s.note = '錢被用掉了，等錢重來', (s.owing = (s.owing || 0) + dt) > 25 ? 2 : 1)) : 0; if (pay === 2) s.why = '錢已經花掉了，這一步不做了'; if (pay) return pay === 2 ? 'fail' : false; // 退回來的錢可能已經花掉：夠了才扣，絕不欠債
       if (s.t === 'units') {
         const sup = s.mix.reduce((n, [k, m]) => n + U[k].supply * m, 0), worth = s.mix.reduce((n, [k, m]) => n + U[k].cost * m, 0);
-        if (s.in) { const b = g.byId.get(s.in), it = b && !b.dead && b.q.find(q => q.sid === s); if (it) { s.v = Math.max(0.03, b.q[0] === it ? b.qt / it.time : 0); if (G.keep && it.tag === 'atk') it.tag = 'def'; const z = it.tag !== 'har' && !G.keep && !P.threat() && fort(); it.out = z ? z.id : null; if (it.tag === 'def') it.to = z ? R.freeNear(g, z.x + dir * 60, z.y) : rally('def', pl); return false; } if (b && !b.dead) return true; s.in = null; s.owe = worth; return false; } // 兵營被拆：錢會退，換一座重練
+        if (s.in) { const b = g.byId.get(s.in), it = b && !b.dead && b.q.find(q => q.sid === s); if (it) { s.v = Math.max(0.03, b.q[0] === it ? b.qt / it.time : 0); if (G.keep && it.tag === 'atk') it.tag = 'def'; const z = it.tag !== 'har' && !G.keep && !P.threat() && (K.xFwd || G.atk.st === 'attack' || mainFort()) && fort(); /* 主力在家：就從練的那座兵營出來，不要自己在前線站一群 */ it.out = z ? z.id : null; if (it.tag === 'def') it.to = z ? R.freeNear(g, z.x + dir * 60, z.y) : rally('def', pl); return false; } if (b && !b.dead) return true; s.in = null; s.owe = worth; return false; } // 兵營被拆：錢會退，換一座重練
         if (R.pop(g, o) + sup > R.popMax(g, o)) { s.note = '兵力滿了'; if ((s.full = (s.full || 0) + dt) > 20) { p.gold += worth; s.why = '兵力滿了，錢退回來了'; return 'fail'; } return false; } const m = g.blds.filter(b => b.o === o && b.k === 'bar' && b.up && !b.dead && !b.q.length).sort((a, b) => (pl.st === 'atk' ? hyp(a.x - away.x, a.y - away.y) - hyp(b.x - away.x, b.y - away.y) : hyp(a.x - home.x, a.y - home.y) - hyp(b.x - home.x, b.y - home.y)))[0]; if (!m) { s.note = has('bar') ? '等兵營空出來' : '沒有兵營'; return false; }
         m.qt = 0; m.q.push({ k: s.k, mix: s.mix, sup, n: s.n, time: s.time, cost: worth, to: rally(pl.st, pl), tag: pl.st, pid: pl.id, sid: s, ...(pl.gift ? { gift: pl.gift } : {}) }); s.in = m.id; return false;
       }
@@ -359,6 +359,7 @@
       const near9 = P.threat(), Z = foes().filter(e => e.k !== 'wrk' && e.k !== 'art'); for (const u of [...I.filter(u => !u.tac), ...army().filter(u => u.sq === 'har' && !u.air && !u.cmd && A.some(m => hyp(m.x - u.x, m.y - u.y) < rr + u.r))]) { const e = u.tgt && g.byId.get(u.tgt), def = (u.sq || 'def') === 'def', busy = near9 || !def ? (e && !e.dead && R.gap(u, e) <= U[u.k].range * (u.k === 'art' && (p.lv.siege || 0) > 1 ? D.tech.longGun : 1) + 12) || Z.some(z => R.gap(u, z) < U[u.k].range + 25) : false; if (busy || !u.st9 || g.t - u.st9.l > 0.6 || (!def && hyp(u.x - u.st9.x, u.y - u.st9.y) > 14)) u.st9 = { x: u.x, y: u.y, t: g.t, l: g.t }; else u.st9.l = g.t; } /* 家裡正在被打、或在外面進攻：打得到人的照打，只有乾站著的才退 */
       const w9 = u => u.st9 && u.st9.l === g.t && g.t - u.st9.t > (G.duck || g.t < (G.wary || 0) ? 0.2 : Z9.wait); if (army().some(w9)) P.duck(u => u.cmd == null && u.st9 && u.st9.l === g.t && g.t - u.st9.t > 0.2);
     }
+    const mainFort = () => { let a = 0, b = 0; for (const u of team('def')) if (!u.tour && !u.post) { if (u.fwd) a += U[u.k].cost; else b += U[u.k].cost; } return a > b; }; // 主力現在是不是整隊停在前線堡壘（多半的人在那裡）
     function camp3() { // 前線堡壘的兵：站在碉堡旁邊待命，被打就在那裡守
       const L = team('def').filter(u => u.fwd && !u.ret); if (!team('def').some(u => u.fwd)) P.spot = null; const F = P.spot || outpost(); if (!F) { for (const u of L) u.fwd = false; return; } if (!L.length) return; const T = foes().filter(u => u.k !== 'wrk' && hyp(u.x - F.x, u.y - F.y) < 285), th = P.threat() || (!T.length && !P.spot && P.brink()); if (th && th.v > val(team('def').filter(u => !u.fwd)) * 0.9 && hyp(th.x - F.x, th.y - F.y) > 300) { for (const u of L) u.fwd = false; P.spot = null; return; } /* 家裡擋不住就回去救 */
       if (T.length) { G.fort = G.fort || {}; brawl(L, G.fort, T); } else { const f = nook(F); for (const u of L) u.mic = null; send(L.filter(u => u.ord.t === 'idle' && hyp(u.x - f.x, u.y - f.y) > 90), f.x, f.y, 'amove'); }
@@ -857,11 +858,26 @@
     P.sell = () => { const b = P.spare(); if (!b) return '沒有可以拆的房子'; const v = Math.round(B[b.k].cost * D.race.debt.sell); R.scrap(g, b); p.gold += v; p.stats.sold = (p.stats.sold || 0) + 1; p.pops.push({ x: b.x, y: b.y, n: v, t: g.t, back: true }); return null; };
     // 剛練好的兵：主力在外面打，就去跟主力會合；家裡被打（或大隊正要來）就先留下來守，打完五秒再出發
     P.saving = () => { const q = G.rescue; return (q && (P.me || g.t - q.t < 24) && bases().find(b => b.id === q.id)) || null; }; /* 正在去救哪一座。真人按的做到守住為止，電腦照舊 24 秒 */ P.trouble = () => { const w = P.threat() || P.brink() || (G.rescue && (P.me || g.t - G.rescue.t < 24) ? g.byId.get(G.rescue.id) : null); if (!w) return null; const M = P.out().filter(u => u.on); if (M.length > 2) { const m = mid(M); if (hyp(m.x - w.x, m.y - w.y) < 380) return null; } return w; }; // 主力就在旁邊的不算
+    // 出兵點只決定從哪裡冒出來，出來之後都一樣：是主力（使用者 12-29）。家裡的兵營走下面的 joinNew，外面的出兵點全部寫在 OUTLET 這張表，新的出兵方式加一行就好，不要在牌裡自己帶兵
+    // of：這隻兵是不是還留在那個出兵點　stay：主力在家時要不要留在那裡等（不留就回家會合）
+    const OUTLET = {
+      fort: { of: u => (u.sq || 'def') === 'def' && u.fwd && !u.ret && !u.tour && !u.post, stay: () => mainFort() },
+      truck: { of: u => { if (u.sq !== 'truck' || u.card !== 'truck' || u.lift || u.air || u.stun > g.t) return false; const c = g.byId.get(u.car); return !!c && !c.dead && c.st === 'park'; }, stay: () => true }, // 車停在哪是玩家選的：主力還沒出門就先在車邊集合。sq 換掉，truck.js 會自己放人
+    };
+    const enlist = u => { u.sq = 'atk'; u.old = true; u.on = u.fwd = u.kept = false; u.leg = u.mic = u.cv = null; }; // 編進主力，自己走去會合
+    const field = () => {
+      if (K.xFwd || G.keep || G.atk.camp) return; const go = G.atk.st === 'attack' && team('atk').length > 0;
+      for (const k in OUTLET) { const z = OUTLET[k], L = g.units.filter(u => u.o === o && !u.dead && u.k !== 'wrk' && z.of(u)); if (!L.length) continue;
+        if (k === 'fort' && (P.spot || (P.back && g.t - P.back.t < 10) || around(L, 285).length)) continue; // 玩家叫他們停在那裡、剛按了退、堡壘旁邊有敵人：不動
+        if (go) L.forEach(enlist); else if (G.atk.st !== 'attack' && !z.stay()) for (const u of L) u.fwd = false; }
+    };
+    const farNew = (u, SV) => !K.xFwd && !SV && bases().every(b => hyp(b.x - u.x, b.y - u.y) >= 430); // 在前線堡壘出生的：跟已經上路的一樣，不為家裡掉頭
     const joinNew = () => {
+      field();
       const SV = P.saving(), A = army(), away2 = G.atk.st === 'attack' && !G.atk.camp /* 紮在他家門口等命令：新兵先不自己走過去 */ && team('atk').some(u => u.on), w = A.some(u => !u.old || u.kept || (u.sq === 'atk' && !u.on)) ? P.trouble() : null; if (w) G.busyT = G.trT = g.t; else if (P.me && !K.xDoorNew && g.t - (G.trT ?? -99) < 20 && P.door()) G.busyT = g.t; /* 來偷襲的退到門口、還看得到：守家的先不派去前線。最多多留 20 秒，不會被一隻晃來晃去的拖住 */
       for (const u of A) { const fresh = !u.old; u.old = true; if (u.tour || g.t < 2 || u.air) continue; if (G.keep && fresh && (u.sq === 'def' || (u.sq === 'atk' && !u.on))) { u.sq = 'def'; u.on = u.fwd = u.kept = false; u.leg = u.mic = null; continue; } /* 玩家說新兵留在家 */
-        if (w && ((u.sq === 'atk' && !u.on && !u.cv && (K.xWay2 || SV || bases().some(b => hyp(b.x - u.x, b.y - u.y) < 430))) /* 已經上路的不掉頭：擦身而過順手打幾槍，照樣去找主力。只有玩家按了回家救才回頭 */ || (fresh && u.sq === 'def'))) { u.sq = 'def'; u.on = u.fwd = false; u.leg = u.mic = null; u.kept = true; continue; }
-        if (!away2) { u.kept = false; continue; } if (u.sq !== 'def' || u.ret || u.post) continue; if ((fresh || u.kept) && !w && g.t - (G.busyT ?? -99) > 5) { u.kept = false; u.sq = 'atk'; u.on = u.fwd = false; } }
+        if (w && ((u.sq === 'atk' && !u.on && !u.cv && (K.xWay2 || SV || bases().some(b => hyp(b.x - u.x, b.y - u.y) < 430))) /* 已經上路的不掉頭：擦身而過順手打幾槍，照樣去找主力。只有玩家按了回家救才回頭 */ || (fresh && u.sq === 'def' && !(away2 && farNew(u, SV))))) { u.sq = 'def'; u.on = u.fwd = false; u.leg = u.mic = null; u.kept = true; continue; }
+        if (!away2) { u.kept = false; continue; } if (u.sq !== 'def' || u.ret || u.post) continue; if ((fresh || u.kept) && ((!w && g.t - (G.busyT ?? -99) > 5) || (fresh && farNew(u, SV)))) enlist(u); }
     };
     const stand = L => { for (const u of team('atk')) u.cv = null; take(L, G.atk); G.atk.allin = 0; G.atk.vow = null; for (const u of L) { u.sq = 'def'; u.on = u.fwd = false; } G.atk.mode = 'push'; G.atk.way = null; P.flag.atk = null; for (const b of g.blds) if (b.o === o) for (const it of b.q) if (it.tag === 'atk') { it.tag = 'def'; it.to = rally('def'); } };
     P.keepNew = v => { G.keepBy = null; G.keep = !!v; for (const pl of P.plans) if (G.keep && pl.st === 'atk' && K.C[pl.card].multi) pl.st = 'def'; return null; }; P.keepsNew = () => !!G.keep; // 新練好的兵留在家，還是照常去前線（已經在路上的不變）
