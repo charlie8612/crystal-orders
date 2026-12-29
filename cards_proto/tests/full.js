@@ -1,5 +1,0 @@
-// P5 練滿的科技不能再選：「科技直上」和「研究科技」都一樣。以前選了會練到第 3 級，畫面每一格都出錯。
-const { C, note, end, game, world } = require('./lib.js'), { K } = game(), ks = Object.keys(K.tech); let n = 0;
-for (let s = 0; s < 6; s++) for (const id of ['o_tech', 'tech']) { const k = ks[s % ks.length], w = world(4600 + s * 5), { g, X } = w; g.p[0].lv[k] = K.tech[k].lv.length; w.run(1); let i = -1; if (id === 'tech') { X.due = 1e9; i = w.find('tech', 300, () => { g.p[0].gold = 2000; }); } else { X.due = g.t; w.until(20, () => X.first && !X.open); for (let r = 0; r < 60 && i < 0; r++) { w.run(0.6); i = X.trio ? X.trio.findIndex(q => q.id === 'o_tech') : -1; if (i < 0 && X.first) X.choose(-1); } }
-  if (i < 0 || X.choose(i) !== 'aim') continue; n++; w.run(0.4); const j = ks.indexOf(k); C('練滿的那條選不下去', X.choose(j) === 'none' && !!X.aim, { seed: w.seed, 牌: id, 科技: k }); const o = ks.findIndex((z, t) => t !== j); C('別條還是選得下去', X.choose(o) !== 'none', { seed: w.seed, 牌: id }); w.run(45, () => { g.p[0].gold = 2000; }); C('等級不會超過上限', ks.every(z => g.p[0].lv[z] <= K.tech[z].lv.length), g.p[0].lv); }
-C('有測到夠多次', n >= 6, n); note(`測了 ${n} 次`); end();

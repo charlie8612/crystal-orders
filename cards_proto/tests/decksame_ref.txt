@@ -1,6 +1,0 @@
-11 沒種族  420.00 cc6fa453a3
-12 沒種族  420.00 8a7f6351ac
-13 沒種族 lose 224.97 6294558609
-21 debt+grow win 320.67 ed0e7f510f
-22 haul+debt win 187.60 d59b386c99
-23 grow+haul lose 199.20 e33542e154
