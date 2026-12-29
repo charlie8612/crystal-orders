@@ -23,7 +23,7 @@ let mods = null; function game() {
 const wrong = v => typeof v !== 'number' || !Number.isFinite(v);
 // 一場：g 遊戲、P 我的副官、E 對手的副官、X 我的牌、bot 電腦（不給 foe 就是不會動的靶子）
 function world(seed, o = {}) {
-  const { K, R, PL, PK, F } = game(), g = R.make(seed, 'normal', o.race && o.race.map(r => (r === 'none' ? null : r)), o.deck), P = PL.make(g, 0), E = PL.make(g, 1), X = PK.make(g, P), bot = o.foe ? F.make(g, E, { diff: o.diff || 'normal', style: o.foe }) : null, w = { g, P, E, X, bot, seed, news: [] }; if (process.env.ME === '1') P.me = true; /* ME=1：我這邊照真人玩家的規則（按的命令做到底，不用秒數），拿來跑別的測試 */
+  const { K, R, PL, PK, F } = game(), g = R.make(seed, 'normal', o.race && o.race.map(r => (r === 'none' ? null : r)), o.deck), P = PL.make(g, 0), E = PL.make(g, 1), X = PK.make(g, P), bot = o.foe ? F.make(g, E, { diff: o.diff || 'normal', style: o.foe }) : null, w = { g, P, E, X, bot, seed, news: [] }; if (process.env.ME === '1') P.me = E.me = true; /* ME=1：我這邊照真人玩家的規則（按的命令做到底，不用秒數），拿來跑別的測試 */
   w.tick = () => { if (bot) bot.think(1 / 30); P.tick(1 / 30); E.tick(1 / 30); for (const n of P.news) w.news.push(n); P.news = []; E.news = []; R.step(g, 1 / 30); if (!o.deaf) X.tick(1 / 30); for (const i of [0, 1]) { const v = g.p[i].gold; if (!w.sick && (wrong(v) || (v < -0.001 && g.p[i].race !== 'debt'))) { w.sick = true; C('錢永遠是正常的數字，不會是負的', false, { seed, t: +g.t.toFixed(1), 誰: i ? '電腦' : '玩家', 錢: String(v) }); } } };
   w.run = (s, f) => { for (let i = 0, n = Math.round(s * 30); i < n && !g.over; i++) { w.tick(); if (f && f() === false) return; } };
   w.until = (s, f) => { for (let i = 0, n = Math.round(s * 30); i < n && !g.over; i++) { if (f()) return true; w.tick(); } return !!f(); }; // 最多等 s 秒，等到就回傳 true

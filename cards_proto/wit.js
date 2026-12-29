@@ -82,6 +82,6 @@
     if (X.spy9) X.spy9({ l, base, raw, head, S, rate }); /* 只有量測用 */ return l.length ? l : [[-9, 0]];
   }
   // 對上吃家：沒事的時候主力停在中線自己這邊，他一練不出來才趕得上
-  const stand = (g, P, X) => { if (g.tick % 6 === 0) watch(g, P, X); if (g.tick % 30) return; const e = g.p[1 - P.o], calm = e.race === 'eat' && !P.threat() && !P.coming() && !P.door() && P.army().length > 5 && g.t > 60, dir = P.o ? -1 : 1; P.post9 = calm ? { x: R.W / 2 - dir * W.post, y: R.H / 2 } : null; if (X.t9.race === 'rope') { const H = X.t9.his(); if (H && H.trio !== X.hisT) { if (H.trio && X.hisT !== undefined && H.did && H.did.t > g.t - 2) X.hisBuy = g.t; X.hisT = H.trio; } } };
+  const stand = (g, P, X) => { if (g.tick % 6 === 0) watch(g, P, X); if (g.tick % 30) return; const e = g.p[1 - P.o], calm = e.race === 'eat' && !P.threat() && !P.coming() && !P.door() && P.army().length > 5 && g.t > 60, dir = P.o ? -1 : 1; P.post9 = calm && !P.me /* 直接叫兵站到地圖中間：人按不到，所以同一套規則時不做 */ ? { x: R.W / 2 - dir * W.post, y: R.H / 2 } : null; if (X.t9.race === 'rope') { const H = X.t9.his(); if (H && H.trio !== X.hisT) { if (H.trio && X.hisT !== undefined && H.did && H.did.t > g.t - 2) X.hisBuy = g.t; X.hisT = H.trio; } } };
   const api = { heads: { eat, raise, rope, stack }, man, rank, slow, moves, stand, part, danger, his, short, afraid, mainly }; if (node) module.exports = api; else root.WIT = api;
 })(this);

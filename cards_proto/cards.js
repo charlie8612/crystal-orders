@@ -119,10 +119,10 @@
       raid: { open: 'raid', name: '車隊騷擾', like: { raid: 1.6, fast: 0.4 }, brave: 1.1, pre: { fast: 1.2 }, dig: [{ n: 3, at: 15 }] },
       wall: { open: 'wall', name: '碉堡穩守', like: { wall: 0.3, inc: 0.4, exp: 0.4, art: 0.6 }, brave: 1.3, pre: { wall: 1.2, gun: 0.6 }, dig: [{ tur: 2, n: 4 }] },
     },
-    diffs: { // wait：每次選擇之間想幾秒。slip：多常隨便選。old：每一隻兵不會自己看一步（sharp.js），比較笨。calm：幾秒前不會主動打過來。feed：電腦是吃家的時候，幾成的手會想到要餵（沒寫就是每一手都想）
-      easy: { name: '新手', old: true, wait: [4, 7], slip: 0.4, inc: 0.8, calm: 120, feed: 0.5, desc: '收入八折，想很久，前兩分鐘不會打過來' },
-      normal: { name: '普通', wait: [2.4, 4.4], slip: 0.12, inc: 0.98, calm: 0, desc: '收入跟你差不多，會主動打過來' },
-      hard: { name: '困難', wait: [0.8, 1.6], slip: 0, inc: 1.08, calm: 0, desc: '收入多 8%，出手很快' },
+    diffs: { // 12-29 使用者：電腦跟人要完全一樣（同樣的按鈕、副官、收入）。難度只差兩件事：想多久、多常按錯。wait：每次選擇之間想幾秒。slip：多常隨便選。calm：幾秒前不會主動打過來。feed：電腦是吃家的時候，幾成的手會想到要餵（沒寫就是每一手都想）
+      easy: { name: '新手', wait: [6, 10], slip: 0.5, inc: 1, calm: 120, feed: 0.5, desc: '想很久、常按錯，前兩分鐘不會打過來' },
+      normal: { name: '普通', wait: [2.4, 4.4], slip: 0.12, inc: 1, calm: 0, desc: '規則和收入跟你一樣，偶爾按錯' },
+      hard: { name: '困難', wait: [0.8, 1.6], slip: 0, inc: 1, calm: 0, desc: '規則和收入跟你一樣，出手很快' },
     },
   };
   // ---------- 三個種族（設計文件第 7 節「細節」那一列）：要調的數字全在這裡 ----------
