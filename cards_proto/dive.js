@@ -57,7 +57,7 @@ function think(c){
     if(b<0){m.aim.delete(u.id);return null}if(u.cd<0.14)put[b]+=d.hit[Z[b].k];m.aim.set(u.id,Z[b]);return Z[b]};
 
   // 集合：衝車靠攏、站在槍兵射程外，等到槍兵也差不多同時到；最多等 wait 秒，有人被打到六成血就不等了
-  if(!m.go){if(!P.hold||!F.length)m.go=1;else if(foes.length){
+  if(!m.go){if(!P.hold||!F.length||c.force)m.go=1;else if(foes.length){
     if(m.see==null)m.see=c.t;m.mid=near(cen(F),F);let n=0,d=1e9;for(const u of F){if(D2(u,m.mid)<P.tight*P.tight)n++;d=Math.min(d,Math.sqrt(D2(u,near(u,foes))))}
     let ok=n>=F.length*0.85;if(ok&&G.length&&P.sync){const g=cen(G),e=near(g,foes);ok=(H(e.x-g.x,e.y-g.y)-130)/U.gun.spd<Math.max(0,d-40)/U.fast.spd+P.sync}
     if(ok||c.t-m.see>P.wait||F.some(u=>u.hp<u.max*0.6))m.go=1}}
@@ -85,7 +85,7 @@ function think(c){
     for(let i=0;i<QX.length;i++){const dx=QX[i]-u.x,dy=QY[i]-u.y,d=dx*dx+dy*dy;if(d<g2){g2=d;gn=zg[i]}if(d<22500)foe++}
     for(let i=0;i<GX.length;i++){const dx=u.x-GX[i],dy=u.y-GY[i],d=dx*dx+dy*dy;if(d<14400&&d>0){pal++;if(d<sp2){const l=Math.sqrt(d);sx+=dx/l;sy+=dy/l}}}
     const rush=arts.length&&g2>40000,n=rush?near(u,arts):gn||near(u,Z);let x=null,y=null,back=false;
-    if(P.local&&gn&&!rush&&foe>pal*P.local){for(const v of F)if(D2(v,gn)<14400)pal+=1.5;back=foe>pal*P.local}
+    if(P.local&&!c.force&&gn&&!rush&&foe>pal*P.local){for(const v of F)if(D2(v,gn)<14400)pal+=1.5;back=foe>pal*P.local}
     if(back)[x,y]=away(u,gn,40);else if(c.gap(u,n)>(n.k==='art'?25:P.close)){x=n.x;y=n.y}
     const l=H(sx,sy);if(l>0.3){const bx=x==null?0:x-u.x,by=y==null?0:y-u.y,bl=H(bx,by)||1;x=u.x+(bx/bl+sx/l*0.8)*40;y=u.y+(by/bl+sy/l*0.8)*40}
     go(u,x,y,t)}

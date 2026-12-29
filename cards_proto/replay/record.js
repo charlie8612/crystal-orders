@@ -29,7 +29,7 @@ function play([a, b, seed, ra, say], peek) {
   A.forEach((q, o) => {
     const X = q.X, role = ROLES[who[o]] || { like: () => ({}), hit: () => 0 }, S = { won: -99, k0: 0, t: 1, done: 0 }, choose = X.choose, hit = X.hit, digs = X.dig; let pend = null; q.S = S;
     const why = c => { const x = { t: g.t, n: P[o].army().length, nb: P[o].bases().length, tur: P[o].count('tur'), won: g.t - S.won < 45 }, like = (role.like(x) || {})[c.id] || 0; if (c.open) return 0; if (ATK.includes(c.id) && role.hit(x) && x.n >= 7) return 1; if ((X.sos || P[o].threat()) && (c.id === 'wall' || U[c.id] || c.id === 'all')) return 3; if (like >= 0.8) return 2; const cash = X.purse(); if (X.trio && X.trio.filter(z => z.cost() <= cash).length === 1 && c.cost() <= cash) return 4; return 5; };
-    const where = (c, i) => { try { return c.sub ? ((X.labs()[i] || {}).name || '') : c.pins ? ((c.list || [])[i] || {}).name || '' : typeof i === 'number' ? ['上', '中', '下'][i] + '路' : ''; } catch { return ''; } };
+    const where = (c, i) => { try { return c.sub ? ((X.labs()[i] || {}).name || '') : c.pins ? ((c.list || [])[i] || {}).name || '' : typeof i === 'number' ? K.road(i) : ''; } catch { return ''; } };
     X.choose = i => {
       const aim = X.aim, c = aim || (i >= 0 && X.old && X.old(i)) || (X.trio || [])[i]; if (!c) return choose(i); const p = pend && pend.c === c ? pend : { c, i, why: aim ? 5 : why(c), hand: (X.trio || []).map(z => W(z.name)), name: W(c.name), slot: X.slotOf ? X.slotOf(c.id) : 0 }, at = aim ? where(c, i) : '', e = choose(i); if (e === 'feed' || e === 'spit') return e; /* 吃家含著、還沒付錢：不算出牌 */
       if (e === 'aim') { pend = p; return e; } if (e === 'none' || e === 'back') return e; pend = null;
@@ -78,7 +78,7 @@ function play([a, b, seed, ra, say], peek) {
   }
 
   // ---------- 值得看的段落 ----------
-  const T1 = g.t, hi = [], SIDE = ['藍方', '紅方'], place = (x, y) => { const s = g.sites.slice().sort((p, q) => hyp(p.x - x, p.y - y) - hyp(q.x - x, q.y - y))[0]; return s && hyp(s.x - x, s.y - y) < 330 ? (s.gold ? '金礦' : `${s.side ? '紅' : '藍'}方${s.name}`) : ['上路', '中路', '下路'][y < R.H * 0.32 ? 0 : y > R.H * 0.68 ? 2 : 1]; };
+  const T1 = g.t, hi = [], SIDE = ['藍方', '紅方'], place = (x, y) => { const s = g.sites.slice().sort((p, q) => hyp(p.x - x, p.y - y) - hyp(q.x - x, q.y - y))[0]; return s && hyp(s.x - x, s.y - y) < 330 ? (s.gold ? '金礦' : `${s.side ? '紅' : '藍'}方${s.name}`) : K.roadAt(y / R.H); };
   { const fight = death.filter(d => d.k !== 'wrk' && !d.b), cl = []; for (const d of fight) { const q = cl.find(c => d.t - c.b < 9 && hyp(c.x - d.x, c.y - d.y) < 420); if (q) { q.b = d.t; q.l.push(d); q.x += (d.x - q.x) / q.l.length; q.y += (d.y - q.y) / q.l.length; } else cl.push({ a: d.t, b: d.t, x: d.x, y: d.y, l: [d] }); }
     if (cl[0]) hi.push({ k: 'first', a: cl[0].a - 4, b: Math.min(cl[0].b, cl[0].a + 14), x: cl[0].x, y: cl[0].y, s: `第一次交手，在${place(cl[0].x, cl[0].y)}` });
     for (const c of cl) { const v = [0, 1].map(o => c.l.filter(d => d.o === o).reduce((s, d) => s + d.v, 0)); if (v[0] + v[1] >= 500 && Math.min(...v) >= 100) hi.push({ k: 'war', a: c.a - 4, b: c.b + 1, x: c.x, y: c.y, v: v[0] + v[1], s: `${place(c.x, c.y)}會戰：藍方損失 ${v[0]}，紅方損失 ${v[1]}` }); } }

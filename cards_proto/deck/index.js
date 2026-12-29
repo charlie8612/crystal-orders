@@ -22,7 +22,9 @@
 //   ask                       （魔法）選地點時上面那句話，不寫就是「點地圖丟某某」
 //   mini(dot, V, px, g, clock)  小地圖上畫一點（只有推煙火在用）
 //   pins(S) → [{x,y,name,what,more,w,art}]  不是建築也可以要人選地點（buy 的第二個參數就是選的那個）　　price(S) → 錢  價錢會變的牌
-//   hots:{id:{slot,nope}} + acts(S) → [{id,w,name,line,run,can}]  上排的免費命令。slot 0 撤退、1 支援、2 進攻；w 4 以上會發亮，電腦也才會按
+//   hots:{id:{slot,nope}} + acts(S) → [{id,w,name,line,run,can,who}]  上排的免費命令。slot 0 撤退、1 支援、2 進攻；w 4 以上會發亮，電腦也才會按
+//     who: () => [兵…]        會派兵的一定要寫：現在按下去，會收到新命令的那些兵（當場算，不改任何東西）。按鈕上的人數＝who().length，run(L) 只對 L 下命令，兩邊同一份。說明裡要寫這個人數就放 \uE002，不要自己數。
+//                             空的就不出這顆。不派兵的不要寫。先選地點的（dir）run(at)，名單在 this.men。用 P.march／meet／raze 的，who 寫 DECK.goes(P)
 //   team(g) → {n,x,y,fight}|null  這張牌的人自己一隊：左下角多一顆「搬家」按鈕，點了鏡頭跟過去；fight 會亮紅框
 //   icon(c, T) unit2(T, u) bld2(T, b) ground(T, g) top(T, g)  怎麼畫：牌面圖、兵、建築、腳下（影子）、最上層。T 是畫圖工具，看 draw.js
 // 規矩：亂數只用 g.rand()，而且只能在規則裡用（when/want/aim2/place/line/畫圖都不可以，會讓重播對不上）；時間用 g.t；數學用 DM。
@@ -36,7 +38,7 @@
 
   // ---------- 登記一張牌 ----------
   DECK.add = c => {
-    all[c.id] = c; list.push(c); list.sort((a, b) => LIST.indexOf(a.id) - LIST.indexOf(b.id)); c.cid = 'c_' + c.id; // cid：在下排、副官那邊用的代號，跟兵種代號分開
+    all[c.id] = c; if (c.acts) { const f = c.acts; c.acts = function (S) { return (f.call(this, S) || []).map(DECK.able).filter(q => !q.who || q.who().length); }; } list.push(c); list.sort((a, b) => LIST.indexOf(a.id) - LIST.indexOf(b.id)); c.cid = 'c_' + c.id; // cid：在下排、副官那邊用的代號，跟兵種代號分開
     if (c.unit) { const n = c.unit.n || 1; U[c.id] = { name: c.name, cost: Math.round(c.cost / n), supply: 2, time: 8, r: 8, sight: 190, every: 1, range: 14, good: [], like: 'gun', deck: c, ...c.unit }; K.train[c.id] = U[c.id].time; }
     if (c.bld) B[c.id] = { ...B.tur, name: c.name, cost: c.cost, like: 'tur', deck: c, ...c.bld };
     if (c.unit && (!c.buy || c.pins)) K.C[c.cid] = { name: c.name, multi: true, steps: () => [['units', c.id, c.unit.n || 1]] }; else if (c.bld) K.C[c.cid] = { name: c.name, multi: true, steps: () => [['build', c.id, 1]] };
@@ -44,6 +46,12 @@
     for (const d of [...Object.values(U), ...Object.values(B)]) for (const k in U) if (U[k].deck) { if (d.hit && d.hit[k] == null) d.hit[k] = d.hit[U[k].like]; if (d.pri && d.pri[k] == null && d.pri[U[k].like] != null) d.pri[k] = d.pri[U[k].like]; }
     for (const k in hk) hk[k] = list.filter(q => q[k]);
   };
+  // 特別牌的按鈕：人數、按下去派誰，都從 who() 來（說明在最上面）。這裡統一收尾，牌檔不用各寫一次
+  const ME9 = '\uE002', here = L => L.filter(u => u && !u.dead); DECK.MEN = ME9;
+  DECK.able = q => { if (!q.who) return q; const who = q.who, run = q.run, can = q.can; q.who = () => here(who()); q.can = function () { return (!can || can.call(this)) && this.who().length > 0; }; q.run = function (L) { if (q.dir) { this.men = here((this.men && this.men.length ? this.men : null) || this.who()); return run.call(this, L); } const M = Array.isArray(L) ? here(L) : this.who(); return run.call(this, M); }; return q; };
+  DECK.text = q => String((typeof q.line === 'function' ? q.line() : q.line) || '').split(ME9).join(q.who ? q.who().length : ''); // 說明的完整字
+  DECK.goes = (P, leave = 0, only) => { const L = P.team('def').filter(u => !u.tour && !u.post).sort((a, b) => (a.fwd ? 1 : 0) - (b.fwd ? 1 : 0) || (a.k === 'gun' ? 0 : 1) - (b.k === 'gun' ? 0 : 1) || a.hp - b.hp); return [...(only ? [] : L.slice(L.length > leave * 3 ? leave : 0)), ...P.team('atk').filter(u => !u.tour)]; }; // plan.js 的 P.march 會叫動的人（P.meet、P.raze 也是走這條）：家裡的，加上本來就在外面的。那邊改了這裡要跟著改，tests/who15.js 會抓
+  DECK.join = (...A) => [...new Set(A.flat())];
   DECK.sees = (g, o, e) => R.canSee(g, o, e);
 
   // ---------- 每一場 ----------
@@ -115,7 +123,7 @@
       const pay = z => z.cost() <= Math.max(0, X.purse()), n = {}; for (const z of out) if (z) n[z.kind] = (n[z.kind] || 0) + 1; const l = out.map((z, i) => [z, i]).filter(([z, i]) => z && !lock(z) && !z.aid && z.id !== 'wrk' && z.id !== 'sell' && !(soldier(z) && !soldier(q) && out.filter(soldier).length < 2) && (pay(q) || out.some((y, j) => j !== i && y && pay(y)))); if (!l.length) return -1;
       return l.sort((a, b) => (n[b[0].kind] || 0) - (n[a[0].kind] || 0) || (b[0].cost() === 0 ? 0 : 1) - (a[0].cost() === 0 ? 0 : 1) || a[1] - b[1])[0][1]; };
     return {
-      hots(SLOT, CAN, NOPE, HIT3) { for (const c of list) for (const k in c.hots || {}) { const h = c.hots[k]; SLOT[k] = h.slot; CAN[k] = q => !q.can || q.can(); NOPE[k] = h.nope || '現在做不到了'; if (h.slot === 2) HIT3[k] = 1; } }, // 上排的格子
+      hots(SLOT, CAN, NOPE, HIT3) { for (const c of list) for (const k in c.hots || {}) { const h = c.hots[k]; SLOT[k] = h.slot; CAN[k] = q => !q.can || q.can(); NOPE[k] = h.nope || ''; if (h.slot === 2) HIT3[k] = 1; } }, // 上排的格子
       live() { const l = []; for (const c of hk.acts) for (const q of c.acts(bind(c, DECK.ctx(g, P, X))) || []) l.push({ art: c.cid, ...q }); return l; },
       pin: () => { for (const c of hk.pin) { const q = !X.hand.some(z => z && z.pin) && c.pin(g, P, X); if (q) return q; } return null; },
       deal(out, lock) { if (tid) { const q = tried(out); if (q) { const i = out.map((z, j) => j).filter(j => out[j] && !lock(out[j]))[0]; if (i != null) out[i] = q; } return; } if (g.dk.pool) return; /* 新規則：特別牌跟其他牌一起抽（pool.js） */ if (out.some(q => q && q.deck)) { dry = 0; return; } if (out.length < 2 || !due()) { dry++; return; } const q = draw1(out), i = q ? slot(out, q, lock) : -1; if (i < 0) { dry++; return; } out[i] = q; dry = 0; g.dk.dealt = (g.dk.dealt || 0) + 1; }, // 一手三張：最多一張是新牌

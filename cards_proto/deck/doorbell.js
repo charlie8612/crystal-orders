@@ -31,7 +31,7 @@
     hots: { bell_no: { slot: 0, nope: '他們已經回來了' } },
     acts(S) { // 被騙的那一邊：上排左邊多一顆「別去看」
       const { g, o } = S, q = live(g, DECK.st(g, 'doorbell')).find(z => z.o !== o), L = q ? fooled(g, q) : []; if (!L.length) return null; const M = DECK.moveout, c = M && M.st(g).C[1 - o], bad = S.danger || (c && (c.st === 'lift' || c.st === 'haul')); // 家裡真的出事才催他，不然只是放著
-      return [{ id: 'bell_no', w: bad ? 5.3 : g.t - q.t > 3.5 ? 4.1 : 3, name: '別去看', line: `${L.length} 個人被門鈴騙走，叫回來`, can: () => fooled(g, q).length > 0, run: () => { for (const u of fooled(g, q)) { u.lure = null; u.wp = null; } q.off = g.t; return null; } }];
+      return [{ id: 'bell_no', w: bad ? 5.3 : g.t - q.t > 3.5 ? 4.1 : 3, name: '別去看', who: () => fooled(g, q), line: '\uE002 個人被門鈴騙走，叫回來', run: M => { for (const u of M) { u.lure = null; u.wp = null; } q.off = g.t; return null; } }];
     },
     icon(c, T2) { bell(c, T2, 0, 4, 3.1, 0); for (const s of [-1, 1]) for (const r of [48, 60]) { c.strokeStyle = '#ffd84a'; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.arc(0, 0, r, s > 0 ? -0.5 : Math.PI - 0.5, s > 0 ? 0.5 : Math.PI + 0.5); c.stroke(); } },
     ground(T2, g) { const Z = g.dk.by.doorbell; for (const q of (Z && Z.L) || []) { if (g.t > q.t + T.sec) continue; const c = T2.c, [x, y] = T2.V(q.x, q.y), a = g.t - q.t; if (a < 1.6) for (const d of [0, 0.35, 0.7]) { const s = (a - d) / 0.9; if (s <= 0 || s >= 1) continue; c.save(); c.globalAlpha = (1 - s) * 0.7; c.strokeStyle = '#ffd84a'; c.lineWidth = 5; c.beginPath(); c.arc(x, y, 20 + (T.r - 20) * s, 0, 7); c.stroke(); c.restore(); } } }, // 聲音一圈一圈傳出去：圈到哪，哪裡的人就會來

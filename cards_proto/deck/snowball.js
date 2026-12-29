@@ -21,7 +21,7 @@
     },
     hot(S, l) { // 球在路上、兵還在家：上排右格變成「跟在球後面」，走球走的那一路
       const b = S.g.units.find(u => u.ball && u.o === S.o && !u.dead && !u.ball.free && u.ball.i < u.ball.L.length * 0.45), H = S.P.team('def').filter(u => !u.tour && !u.post && !u.air); if (!b || S.P.out().length || H.length < 4 || S.danger) return; const e = l.find(z => z[1].id === 'go') || l[l.push([0, { kind: 'hot', cost: () => 0, id: 'go', art: 'go' }]) - 1], L = b.ball.L, m = L[Math.floor(L.length / 2)], i = S.X.laneOf(m[1]), r = S.V / Math.max(1, S.kn);
-      e[0] = r > 0.85 ? 4.3 : 3; Object.assign(e[1], { v: e[0], name: '跟在球後面', dir: false, line: () => `${H.length} 個兵走球那一路，球先擋`, run: () => { const q = S.X.lanes()[i]; S.P.stance = 'atk'; return S.P.march(q.way, q.to, DECK.K.pick.leave) ? null : '兵都不在家了'; } });
+      e[0] = r > 0.85 ? 4.3 : 3; Object.assign(e[1], DECK.able({ v: e[0], name: '跟在球後面', dir: false, can: e[1].can, who: () => DECK.goes(S.P, S.P.me ? 0 : DECK.K.pick.leave), line: '\uE002 個兵走球那一路，球先擋', run: () => { const q = S.X.lanes()[i]; S.P.stance = 'atk'; return S.P.march(q.way, q.to, S.P.me ? 0 : DECK.K.pick.leave) ? null : '兵都不在家了'; } }));
     },
     watchName: '看球', watch: (g, o) => g.units.filter(u => u.ball && u.o === o && !u.dead).pop() || null, // 口袋空了、球還在滾：點口袋那一格，鏡頭跟著最新的那顆
     late(S) { return goal(S, gate(S.g, S.o)); }, // 放太久：滾去撞他最近的房子

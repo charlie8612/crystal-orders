@@ -216,7 +216,7 @@
     return s + (q > r0 ? (q - r0) * w.walk + w.out + r0 * w.near : q * w.near) - (mine ? w.stick : 0) - (d.good && d.good.includes(e.k) ? w.good : 0);
   }
   function acquire(g, a, r) { // 挑目標：能打人的優先，再來工兵，最後才是建築
-    let best = null, bs = 1e9; const o = a.o, sm = D.smart && D.xSmart !== o && (a.b || a.k !== 'wrk'), r0 = sm ? rangeOf(g, a) : 0, near = sm && def(a).splash ? g.units.filter(e => e.o !== o && !e.dead && !e.hide && e.k !== 'wrk' && gap(a, e) < r + 60) : null;
+    let best = null, bs = 1e9; const o = a.o, sm = D.smart && undefined !== o && (a.b || a.k !== 'wrk'), r0 = sm ? rangeOf(g, a) : 0, near = sm && def(a).splash ? g.units.filter(e => e.o !== o && !e.dead && !e.hide && e.k !== 'wrk' && gap(a, e) < r + 60) : null;
     for (const e of g.units) if (e.o !== o && !e.dead && !e.hide) { const q = gap(a, e); if (q < r && sees(g, o, e.x, e.y)) { if (q < (def(a).min || -99)) continue; const s = sm && e.k !== 'wrk' ? worth(g, a, e, q, r0, near) - ((def(a).pri && def(a).pri[e.k] && a.k === 'fast') ? def(a).pri[e.k] * 0.5 : 0) : q + (e.k === 'wrk' ? (a.sq === 'har' || a.sq === 'drop' ? -130 : D.prey ?? 90) : 0) - (e.id === a.tgt ? 25 : 0) - ((def(a).pri && def(a).pri[e.k]) || 0) - (a.mic && e.k !== 'wrk' ? (def(a).good.includes(e.k) ? 45 : 0) + (1 - e.hp / e.max) * 35 : 0), s2 = g.deck ? g.deck.aim(g, a, e, s) : s; if (s2 < bs) { bs = s2; best = e; } } }
     if (!a.b && a.sq !== 'har') for (const e of g.blds) if (e.o !== o && !e.dead) { const q = gap(a, e); if (q < r && canSee(g, o, e)) { const s = q + (B[e.k].hit ? (a.b ? 999 : 60) : 200) - (e.id === a.tgt ? 25 : 0); if (s < bs) { bs = s; best = e; } } }
     return best;
@@ -232,7 +232,7 @@
   // ---------- 單兵操作：副官給了 u.mic 的兵才會 ----------
   // 打一下退一步、殘血往後站、砲車不往前擠；mic.out＝整隊邊退邊打，mic.x/y＝往哪裡退
   function wing(g, u, d, range, dt) { // 突襲車：從側面繞進去，先咬砲車和落單、殘血的；快不行了就退到隊伍後面喘一下
-    const m = u.mic; if (u.hp < u.max * 0.35 && !u.rest && !D.xRest) u.rest = g.t + 7;
+    const m = u.mic; if (u.hp < u.max * 0.35 && !u.rest) u.rest = g.t + 7;
     if (u.rest > g.t) { if (u.cd <= 0) { const t = acquire(g, u, range); if (t) { u.tgt = t.id; fire(g, u, t); } } if (hyp(m.x - u.x, m.y - u.y) > 34) moveTo(g, u, m.x, m.y, dt); return true; }
     if (!m.go) return false;
     if ((u.wT = (u.wT || 0) - dt) <= 0) {
@@ -241,7 +241,7 @@
     }
     const e = u.wN && g.byId.get(u.wN); if (!e || e.dead || e.hide) return false; const q = gap(u, e); u.tgt = e.id;
     if (q <= range) { turn(u, DM.atan2(e.y - u.y, e.x - u.x), dt); if (u.cd <= 0) fire(g, u, e); return true; }
-    if (q > 120 && u.arcN !== e.id && !D.xArc) { // 還遠：先繞到側面，不從正面撞進去
+    if (q > 120 && u.arcN !== e.id) { // 還遠：先繞到側面，不從正面撞進去
       if (!u.arc || u.arc.id !== e.id) { u.arc = null; const vx = e.x - m.cx, vy = e.y - m.cy, L = hyp(vx, vy) || 1; for (const s of u.id & 1 ? [1, -1] : [-1, 1]) { const x = e.x - vy / L * s * 125, y = e.y + vx / L * s * 125; if (x > 12 && y > 12 && x < W - 12 && y < H - 12 && !g.block[cellOf(x, y)]) { u.arc = { id: e.id, x, y, t: g.t }; break; } } if (!u.arc) u.arcN = e.id; }
       if (u.arc) { if (hyp(u.arc.x - u.x, u.arc.y - u.y) < 42 || g.t - u.arc.t > 3) { u.arcN = e.id; u.arc = null; } else { moveTo(g, u, u.arc.x, u.arc.y, dt); return true; } }
     }
@@ -254,7 +254,7 @@
     const e = u.near && g.byId.get(u.near), live = e && !e.dead && !e.hide, q = live ? gap(u, e) : 1e9, er = live ? rangeOf(g, e) : 0, weak = u.hp < u.max * 0.4 && !d.bold, hot = m.zone && m.zone.find(z => hyp(z.x - u.x, z.y - u.y) < z.r);
     if (u.cd <= 0 && d.range > 20 && (m.out || weak || hot)) { const t = acquire(g, u, range); if (t) { u.tgt = t.id; fire(g, u, t); } } // 邊退邊打：冷卻好了就回頭開一槍
     let back = m.out || !!hot; if (!back && live) back = u.k === 'art' ? q < 120 && u.cd > 0.2 : d.range > 20 ? (er < range && q < range * 0.9 && u.cd > 0.1) || (weak && q < er + 18 && u.cd > 0.1) : weak && q < 120;
-    if (m.adv && !m.out && u.k === 'gun') { back = live && ((er < 40 && q < range * 0.6 && u.cd > 0.1) || (weak && !D.xWeak && q < er + 18 && u.cd > 0.1)); if (!back && live && m.step && u.cd > 0.12 && q > range * 0.72 && q < range + 40) { moveTo(g, u, e.x, e.y, dt); return true; } } // 往前壓：打一下、往前墊一步
+    if (m.adv && !m.out && u.k === 'gun') { back = live && ((er < 40 && q < range * 0.6 && u.cd > 0.1) || (weak && q < er + 18 && u.cd > 0.1)); if (!back && live && m.step && u.cd > 0.12 && q > range * 0.72 && q < range + 40) { moveTo(g, u, e.x, e.y, dt); return true; } } // 往前壓：打一下、往前墊一步
     if (!back) return false; if (hyp(m.x - u.x, m.y - u.y) < 26 && (m.out || !live)) { u.mv = false; return true; }
     let tx = m.x, ty = m.y; if (live && q < 200) { const L = hyp(u.x - e.x, u.y - e.y) || 1, M = hyp(m.x - u.x, m.y - u.y) || 1, ax = clamp(u.x + ((u.x - e.x) / L * 0.6 + (m.x - u.x) / M * 0.6) * 46, 10, W - 10), ay = clamp(u.y + ((u.y - e.y) / L * 0.6 + (m.y - u.y) / M * 0.6) * 46, 10, H - 10); if (!g.block[cellOf(ax, ay)] && clear(g, u.x, u.y, ax, ay)) { tx = ax; ty = ay; } }
     moveTo(g, u, tx, ty, dt); u.step = 0.25; return true;

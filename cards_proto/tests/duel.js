@@ -1,7 +1,7 @@
 // 新三族的測試共用：兩邊都由測試自己選牌（X 是左邊、Y 是右邊），沒有電腦。可以直接把手上的牌換成指定的幾張
 const { C, note, end, game } = require('./lib.js');
 function duel(seed, ra, rb, o = {}) {
-  const { K, R, PL, PK, D, U, B } = game(); require('../deck/index.js'); const nn = r => (r === 'none' ? null : r), g = R.make(seed, 'normal', [nn(ra), nn(rb)], o.kit === false ? undefined : { decks: [K.race.kit9, K.race.kit9] }), P = PL.make(g, 0), E = PL.make(g, 1), X = PK.make(g, P), Y = PK.make(g, E), w = { g, P, E, X, Y, K, R, D, U, B, T: X.t9, S: Y.t9, a: g.p[0], b: g.p[1] }, both = [X, Y];
+  const { K, R, PL, PK, D, U, B } = game(); require('../deck/index.js'); K.pool.hold = o.hold ?? 0; /* 牌至少留四秒是控制組的規則，有自己的檢查；這裡只看種族規則 */ const nn = r => (r === 'none' ? null : r), g = R.make(seed, 'normal', [nn(ra), nn(rb)], o.kit === false ? undefined : { decks: [K.race.kit9, K.race.kit9] }), P = PL.make(g, 0), E = PL.make(g, 1), X = PK.make(g, P), Y = PK.make(g, E), w = { g, P, E, X, Y, K, R, D, U, B, T: X.t9, S: Y.t9, a: g.p[0], b: g.p[1] }, both = [X, Y];
   w.tick = () => { P.tick(1 / 30); E.tick(1 / 30); P.news = []; E.news = []; R.step(g, 1 / 30); X.tick(1 / 30); Y.tick(1 / 30); };
   w.run = s => { for (let i = 0; i < Math.round(s * 30) && !g.over; i++) w.tick(); };
   w.until = (s, f) => { for (let i = 0; i < Math.round(s * 30) && !g.over; i++) { if (f()) return true; w.tick(); } return !!f(); };

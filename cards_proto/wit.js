@@ -10,12 +10,11 @@
   const seen = P => { const k = P.known, n = (k.gun || 0) + (k.fast || 0) + (k.art || 0); return { n, gun: n ? (k.gun || 0) / n : 0, fast: n ? (k.fast || 0) / n : 0, art: n ? (k.art || 0) / n : 0 }; };
   const danger = P => (P.threat() ? 2 : P.coming() || P.door() ? 1 : 0);
 
-  // 他有多少兵：只用畫面上看得到的。疊家多疊一層、養家收走一張長大的兵，都看得到是什麼；扣掉我打倒的
+  // 他有多少兵：只用畫面上看得到的。疊家又選了一次、養家收走一張長大的兵，都看得到是什麼；扣掉我打倒的
   const watch = (g, P, X) => { const e = g.p[1 - P.o], w = X.eye = X.eye || { v: 0, pn: 0, id: '', shelf: null, k: { gun: 0, fast: 0, art: 0 } }, add = (id, n) => { if (U[id] && id !== 'wrk') { w.v += U[id].cost * n; w.k[id] += U[id].cost * n; } };
-    if (e.race === 'stack') { const p = e.pile, n = p ? p.n : 0, id = p ? p.id : ''; if (p && (id !== w.id || n > w.pn)) add(id, ({ gun: 4, fast: 3, art: 2 })[id] * Z.stack.up); if (e.burst && e.burst !== w.b) { w.b = e.burst; add(e.burst.id, e.burst.n); } w.pn = n; w.id = id; }
+    if (e.race === 'stack') { const p = e.pile, n = p ? p.n : 0, id = p ? p.id : ''; if (p && U[id] && id !== 'wrk' && (id !== w.id || n > w.pn)) add(id, Math.round(K9[id] * Z.stack.mult[n - 1])); w.pn = n; w.id = id; }
     if (e.race === 'raise' && e.shelf) { const l = w.shelf; if (l) l.forEach((z, i) => { const q = e.shelf[i]; if (z && z.pot && !z.bloom && U[z.id] && z.id !== 'wrk' && (!q || q.id !== z.id || q.sz < z.sz - 1)) add(z.id, Z.raise[z.id][z.sz]); }); w.shelf = e.shelf.map(q => q && { ...q }); } };
-  const his = (g, P, X) => { const kn = Object.values(P.known).reduce((a, b) => a + b, 0), w = X.eye; const h = g.p[1 - P.o].pile; return Math.max(kn, w ? w.v - (g.p[P.o].stats.killValue || 0) : 0) + (h && h.num && U[h.id] && h.id !== 'wrk' ? U[h.id].cost * h.num : 0); // 疊在門口、隨時會出來的也算
- };
+  const his = (g, P, X) => { const kn = Object.values(P.known).reduce((a, b) => a + b, 0), w = X.eye; return Math.max(kn, w ? w.v - (g.p[P.o].stats.killValue || 0) : 0); };
   const mainly = (g, P, X) => { const e = g.p[1 - P.o], w = X.eye ? { ...X.eye.k } : { gun: 0, fast: 0, art: 0 }, k = P.known; for (const id in w) w[id] = Math.max(w[id], k[id] || 0); if (e.pile && w[e.pile.id] != null) w[e.pile.id] += e.pile.n * 120; const n = w.gun + w.fast + w.art; return n < W.beat.least ? '' : Object.keys(w).find(id => w[id] / n > 0.62) || ''; }; // 他幾乎都練哪一種
   const short = (g, P, X) => { const V = P.army().reduce((s, u) => s + U[u.k].cost, 0) + P.count('tur') * W.fear.tur; return his(g, P, X) - V; }; // 他比我多多少（碉堡也算一份）
   const afraid = (g, P, X) => W.fear.on > 0 && short(g, P, X) > W.fear.dig; // 這時候不開新礦
@@ -66,10 +65,11 @@
   }
 
   // ---------- 疊家 ----------
-  // 再疊一層，還是現在收？接著疊：下一層會多出來的那些，打個折（還要再等一手；敵人越近越不值得等）。換一種：現在就拿到疊著的那些
+  // 接著選，還是換一種？接著選：這次多拿的，加上下一次還會更多（打折：下一次不一定還想要；敵人越近越不能等）。換一種：看它現在多有用，再加上從它開始疊的那一點指望
+  const pct9 = (id, s) => (Z.stack.mult[s] || 1) - 1; // 第 s＋1 次比第 1 次多幾成
   function stack(g, P, X, S, base) {
-    const mode = X.wit || 'smart', T3 = X.trio, w = W.stack, G = Z.stack.gift, j = T3.findIndex(q => q && q.on9); if (mode === 'never') return base.map((b, i) => [b, i]); if (mode === 'always') return base.map((b, i) => [b + (i === j ? 9 : 0), i]); if (mode === 'cash') return base.map((b, i) => [b - (i === j ? 9 : 0), i]); if (mode === 'mono') return base.map((b, i) => [b + (T3[i] && T3[i].id === 'gun' ? 9 : 0), i]);
-    const e = X.pile(), v = b => Math.min(1.6, Math.max(0, b) / 2), late = w.keep[danger(P)]; if (!e) return base.map((b, i) => [b, i]); const vj = j >= 0 ? v(base[j]) : 1.2; return base.map((b, i) => [b + w.size * (i === j ? late * (G[e.n] || 0) * vj : X.falls(T3[i]) ? (G[e.n - 1] || 0) * vj : 0), i]);
+    const mode = X.wit || 'smart', T3 = X.trio, w = W.stack, j = T3.findIndex(q => q && q.on9); if (mode === 'never') return base.map((b, i) => [b, i]); if (mode === 'always') return base.map((b, i) => [b + (i === j ? 9 : 0), i]); if (mode === 'cash') return base.map((b, i) => [b - (i === j ? 9 : 0), i]); if (mode === 'mono') return base.map((b, i) => [b + (T3[i] && T3[i].id === 'gun' ? 9 : 0), i]);
+    const v = b => Math.min(1.6, Math.max(0, b) / 2), late = w.later[danger(P)]; return base.map((b, i) => { const q = T3[i]; return [b + (q && q.lay >= 0 ? w.size * v(b) * (pct9(q.id, q.lay) + late * (pct9(q.id, q.lay + 1) - pct9(q.id, q.lay > 1 ? 3 : 0))) : 0), i]; });
   }
 
   // 照清單買（只有量測用）：'p-gun3.wall2.gun'＝先三次槍兵、碉堡最多兩次、之後都槍兵；手上沒有就看下一個，都沒有才照平常

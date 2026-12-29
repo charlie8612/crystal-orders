@@ -18,7 +18,7 @@
 |---|---|
 | 吃家 | 把不要的牌餵給你要的兵，吃了什麼就學會什麼本事 |
 | 養家 | 選一張，旁邊沒選的就會長大 |
-| 疊家 | 同一種牌連著選，先疊著，換牌時一次收回來 |
+| 疊家 | 同一種牌連著選，每次當下就拿到更多，換別種就從頭算 |
 
 ### 在自己的電腦上跑
 
@@ -66,7 +66,7 @@ Work in progress, currently a 0.12 playtest build. This repository holds **the s
 |---|---|
 | Eaters 吃家 | Feed cards you don't want to the unit you do. It learns a trait from whatever it ate |
 | Growers 養家 | Pick one card, and the ones you left beside it grow |
-| Stackers 疊家 | Keep picking the same card to stack it, then collect the whole stack when you switch |
+| Stackers 疊家 | Keep picking the same card and each pick gives more on the spot; switching starts over |
 
 ### Run it locally
 
