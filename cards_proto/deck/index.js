@@ -94,7 +94,7 @@
   DECK.can = (g, P, X, pt) => { const k = g.p[P.o].pocket; if (!k) return '口袋是空的'; const c = all[k.id]; if (c.calm && !DECK.calm(g)) return `剛剛才停過手，再等 ${DECK.calmLeft(g)} 秒`; return (c.place && c.place(bind(c, DECK.ctx(g, P, X, k.sz)), pt)) || null; };
   DECK.cast = (g, P, X, pt) => { const p = g.p[P.o], k = p.pocket, e = g.over ? '結束了' : DECK.can(g, P, X, pt); if (e) return e; const c = all[k.id], e2 = c.cast(bind(c, DECK.ctx(g, P, X, k.sz)), pt.x, pt.y); if (e2) return e2; if (c.calm) DECK.calmed(g); p.pocket = null; g.dk.casts[P.o]++; X.log.push({ t: +g.t.toFixed(2), id: c.cid, name: `丟${c.name}`, kind: 'hot', cost: 0, from: [] }); return null; };
   DECK.hint = (g, P, X) => { const k = g.p[P.o].pocket, c = k && all[k.id]; return c && c.aim2 && !(c.calm && !DECK.calm(g)) ? c.aim2(bind(c, DECK.ctx(g, P, X, k.sz))) : null; }; // 現在丟正好的地方，沒有就是 null
-  DECK.think = (g, P, X, dt) => { const m = g.dk.th || (g.dk.th = [0, 0]); if ((m[P.o] -= dt) > 0) return; m[P.o] = 0.5; const p = g.p[P.o]; if (!p.pocket || g.over) return; let q = DECK.hint(g, P, X); if (!q && g.t - p.pocket.t > 75 && all[p.pocket.id].late) q = all[p.pocket.id].late(bind(all[p.pocket.id], DECK.ctx(g, P, X, p.pocket.sz))); if (q) DECK.cast(g, P, X, q); };
+  DECK.think = (g, P, X, dt) => { const m = g.dk.th || (g.dk.th = [0, 0]); if ((m[P.o] -= dt) > 0) return; m[P.o] = 0.5; const p = g.p[P.o]; if (!p.pocket || g.over) return; let q = DECK.hint(g, P, X); const me = P.me && !K.xCast, Z = K.autoCast; if (!q && g.t - p.pocket.t > (me ? Z.late : 75) && all[p.pocket.id].late) q = all[p.pocket.id].late(bind(all[p.pocket.id], DECK.ctx(g, P, X, p.pocket.sz))); if (q) { const c = all[p.pocket.id], e = DECK.cast(g, P, X, q); if (!e && me) X.log.pop(); /* 副官丟的，不算玩家按的 */ if (!e && me) DECK.say(g, P.o, 'info', `副官用了「${c.name}」`, q.x, q.y); } if (me && p.pocket && g.t - p.pocket.t > Z.back) { const c = all[p.pocket.id]; p.pocket = null; p.gold += c.cost; p.stats.spent -= c.cost; DECK.say(g, P.o, 'info', `「${c.name}」一直沒有機會用，${c.cost} 元退給你`); } };
 
   // ---------- 下排的牌 ----------
   const spots = (P, X, c) => X.pins('wall', c.id); // 建築預設的三個地點，跟碉堡一樣
@@ -106,7 +106,7 @@
     if (c.type === 'build' || c.pins) { q.dir = true; q.pins = () => (c.pins ? c.pins(S()) : spots(P, X, c)); q.free = '再選地點'; }
     q.run = at => {
       const s = S(); if (c.buy) return c.buy(s, at);
-      if (c.type === 'spell') { const e = DECK.pay(g, P.o, c.cost); if (e) return e; g.p[P.o].pocket = { id: c.id, sz, t: g.t }; return null; }
+      if (c.type === 'spell') { const e = DECK.pay(g, P.o, c.cost); if (e) return e; g.p[P.o].pocket = { id: c.id, sz, t: g.t }; if (P.me && !K.xCast) DECK.say(g, P.o, 'info', `「${c.name}」交給副官，他會挑時機用`); return null; }
       if (c.type === 'build') { P.stance = 'def'; return P.play(c.cid, 1, at && at.x != null ? { x: at.x, y: at.y } : null, { pay: c.cost, name: c.name, big: g.p[P.o].race === 'grow' ? sz : undefined }); }
       P.stance = X.now ? X.now() : P.stance; const n = men(s); return P.play(c.cid, 1, null, { list: [...(P.count('bar') ? [] : [['build', 'bar', 1]]), ['units', c.id, n]], pay: c.cost, name: q.name });
     };

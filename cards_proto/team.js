@@ -4,11 +4,12 @@
 //   ② 往回走的路上還是 ②（st 'back'），走到主力或家裡才併回去；下次出門先找原來那幾個，所以場上永遠只有 ①② 兩群（12-29 使用者：3:10 看到三群）。
 //   ② 優先全用衝車：有兩台以上就不摻槍兵，走得快才切得進去；補人也只補衝車。
 //   怎麼繞、怎麼咬、什麼時候撤，都在 plan.js 的 sting；這裡只管「有沒有 ②、誰是 ②、什麼時候派、什麼時候補、怎麼回來」。
+//   守家（12-29 使用者：要不要有人守家是一個獨立按鈕，預設關）：開著就留 K.team.home 那麼多人在家（u.grd），全軍出擊、分 ②、上車都不帶他們；家裡被打就一起打，打完回原位；主力在外面時，新兵先補守家、補滿才去主力。
 //   只有真人用（P.me）；電腦照舊。關掉整套：K.xTeam。
 (function (root) {
   const node = typeof module !== 'undefined', K = node ? require('./cards.js') : root.CARDS, R = node ? require('../rts_proto/sim.js') : root.RTS, Q = K.team, hyp = R.hyp;
   function make(e) { // e：副官那邊借來的 { g, P, G, take, enlist, fallBack, send, news, mid }
-    const { g, P, G } = e, T = { n: 1, fill: true, back: -99, add: -99, ids: new Set() };
+    const { g, P, G } = e, T = { n: 1, fill: true, back: -99, add: -99, ids: new Set(), grd: false };
     const on = () => P.me && !K.xTeam, men = () => P.team('har').filter(u => u.t2 && !u.dead), crew = () => { const L = men(); return L.length ? L[0].crew : null; };
     const base = () => P.army().filter(u => !u.air && !u.tour && !u.raw && !R.D.units[u.k].deck && ((u.sq || 'def') === 'def' || u.sq === 'atk')), pool = () => base().filter(u => !u.post && !u.cmd && !u.lure); // ① 的人：base 全部、pool 現在走得開的（正在打的、被騙走的不算）
     const want = n => R.clamp(Math.round(n * Q.part), Q.min, Q.max);
@@ -31,12 +32,20 @@
     // 玩家把 ② 併回來（牌、拉回鈕、點「兵團 1」都是這個）：按鈕當場變 1，人走到了才算主力
     T.join = () => { const L = men(); T.n = 1; T.back = g.t; if (!L.length) { T.ids = new Set(); return null; } T.retreat(L, L[0].crew, true); return null; };
     T.set = n => { if (!on()) return '現在不能分團'; if (n < 2) return T.join(); T.n = 2; T.back = -99; const L = men(), q = crew(); if (q && q.st === 'back') { const z = dest(e.mid(L), q); for (const u of L) arrive(u, z); q.st = 'home'; } return null; }; // 併回來的路上又改成兩團：當場掉頭，不用先走回家
+    // ---------- 守家 ----------
+    const grds = T.guards = () => P.army().filter(u => u.grd && !u.dead), quota = () => { const n = base().length + men().length, z = Q.home; return on() && T.grd && n >= z[3] ? R.clamp(Math.round(n * z[0]), z[1], z[2]) : 0; }, spot = () => { const L = P.bases(), b = L.slice().sort((a, c) => hyp(a.x - P.away.x, a.y - P.away.y) - hyp(c.x - P.away.x, c.y - P.away.y))[0] || P.home; return e.nook(b); }; // 站在最靠近他的那座基地
+    const post = (L, s) => { if (!L.length) return; for (const u of L) { u.grd = u.post = true; u.at = { x: s.x, y: s.y }; u.kept = u.on = u.fwd = false; u.sq = 'def'; u.leg = u.mic = u.cv = null; } const F = L.filter(u => hyp(u.x - s.x, u.y - s.y) > 90); if (F.length) e.send(F, s.x, s.y, 'move'); }, free = L => { for (const u of L) { u.grd = u.post = false; u.at = null; u.kept = true; } }; // kept：主力在外面的話，沒事就自己去會合
+    T.enroll = u => { if (!T.grd || !base().includes(u) || grds().length >= quota()) return false; post([u], spot()); return true; }; // 新練好的（plan.js 的 joinNew）
+    const guard = () => { for (const u of P.army()) if (u.grd && ((u.sq || 'def') !== 'def' || u.tour || u.air || u.ret)) { u.grd = u.post = false; u.at = null; } /* 被別的命令帶走了：再補一個 */ const L = grds(), n = quota(); g.p[P.o].stay9 = L.length < n; /* 補貨車看這個決定新兵從哪裡出來 */ if (L.length > n) free(L.slice(n)); if (!n || P.threat() || P.door()) return; const s = spot(), back = L.filter(u => !u.post || hyp((u.at || u).x - s.x, (u.at || u).y - s.y) > 120); if (back.length) post(back, s); if (L.length >= n) return;
+      const C = pool().filter(u => (u.sq || 'def') === 'def' && !u.ret && P.bases().some(b => hyp(b.x - u.x, b.y - u.y) < 460)), lv = u => (T.ids.has(u.id) ? 2 : 0) + (u.k === 'gun' ? 0 : u.k === 'art' ? 1 : 3); post(C.sort((a, b) => lv(a) - lv(b) || a.hp / a.max - b.hp / b.max || a.id - b.id).slice(0, n - L.length), s); }; // 誰留下：槍兵先、傷的先，衝車留給 ②
+    T.home9 = v => { T.grd = !!v; if (T.grd) guard(); else free(grds()); return null; };
     T.keep = v => { T.fill = !!v; return null; };
-    T.cmd = v => (v === 'n1' ? T.set(1) : v === 'n2' ? T.set(2) : v === 'f1' ? T.keep(true) : v === 'f0' ? T.keep(false) : '沒有這個'); // 畫面和重播都走這裡：n1／n2 用幾團、f1／f0 補不補人
+    T.cmd = v => (v === 'n1' ? T.set(1) : v === 'n2' ? T.set(2) : v === 'f1' ? T.keep(true) : v === 'f0' ? T.keep(false) : v === 'g1' ? T.home9(true) : v === 'g0' ? T.home9(false) : '沒有這個'); // 畫面和重播都走這裡：n1／n2 用幾團、f1／f0 補不補人、g1／g0 留不留人守家
     const refill = (L, q) => { // ② 躲著的時候才補：正在衝、正在繞的不等人
       const calm = q.st === 'lurk' || (q.st === 'go' && q.hide), A = pool(), car = quick(L), n = (car ? size(base().length + L.length, L.length + fit(A).filter(u => u.k === 'fast').length) : want(base().length + L.length)) - L.length; if (!T.fill || !calm || n < Math.min(2, Math.max(1, 4 - L.length)) || g.t - T.add < Q.gap || P.fight() != null || P.threat()) return; const N = fit(A).filter(u => !car || u.k === 'fast').sort((a, b) => b.hp / b.max - a.hp / a.max || a.id - b.id).slice(0, n); if (!N.length || A.length - N.length < Q.keep) return; T.add = g.t; e.take(N);
       for (const u of N) { u.sq = 'har'; u.on = u.fwd = u.kept = false; u.leg = u.mic = u.cv = null; u.slip = u.raided = u.t2 = true; u.wing = L[0].wing; u.crew = q; T.ids.add(u.id); } const s = q.st === 'lurk' ? q.spot : q.mid; e.send(N, s.x, s.y, 'move', { sneak: true }); e.news('info', `主力補 ${N.length} 個給 ②`, s.x, s.y); };
     T.tick = () => {
+      guard();
       { const X = P.team('har').filter(u => !u.dead && !u.t2 && !(u.crew && u.crew.out9)); if (X.length) { const L = men(); if (!L.length || L[0].crew === X[0].crew || !L[0].crew || !X[0].crew) { const ask = T.on(); T.mark([...L, ...X]); if (!ask) e.news('info', '這幾台編成 ②', X[0].x, X[0].y); } else T.home(X); } } /* 牌自己練出來的繞後隊（開場牌「車隊騷擾」）：就是 ②；② 已經有別人了就回主力。場上永遠只有 ①② */
       if (!T.on()) return; const L = men(), q = crew(); if (L.length) { T.back = g.t; if (q) refill(L, q); return; }
       if (g.t - T.back < Q.rest || P.threat() || P.fight() != null || P.rushing()) return; if (!T.go(false)) { const N = men(); if (N.length) e.news('info', `② 帶 ${N.length} 個繞去側面`, N[0].x, N[0].y); } };
