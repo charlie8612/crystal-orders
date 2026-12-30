@@ -40,8 +40,8 @@
     land() {},
     drive(g, u, dt) {
       if (u.chase) { const e = g.byId.get(u.chase); if (!e || e.dead || e.hunt < g.t || u.sq !== 'hunt') { u.chase = 0; free(g, u, u.sq !== 'hunt'); return false; } if (g.t - (e.atT ?? -9) > 0.6) { e.atT = g.t; e.at = catchAt(g, e, g.units.filter(v => v.chase === e.id && !v.dead)); } const q = hyp(e.x - u.x, e.y - u.y) < 230 ? e : e.at; if (u.ord.t === 'idle' || hyp((u.ord.x ?? -99) - q.x, (u.ord.y ?? -99) - q.y) > 40) u.ord = { t: 'amove', x: q.x, y: q.y, gx: q.x, gy: q.y }; return false; } // 去打車的人：車在開就先到前面等，追得到就咬住；30 秒沒打掉就回家
-      // 下面是下車的：先守在車旁邊，等你叫他們衝
-      const c = g.byId.get(u.car); if (!c || c.dead || u.sq !== 'truck') { free(g, u, u.sq !== 'truck'); return false; } u.mic = null; if (c.st === 'go') { if (hyp(c.x - u.x, c.y - u.y) < 34) { board(g, c, u); return true; } u.tgt = null; R.moveTo(g, u, c.x, c.y, dt); return true; } const s = u.spot; if (s && !u.tgt && (u.ord.t !== 'idle' || u.ord.x !== s.x || u.ord.y !== s.y)) u.ord = { t: 'idle', x: s.x, y: s.y }; return false;
+      // 下面是下車的：先守在車旁邊，等你叫他們衝。他們是主力（sq def、fwd，跟站在前線堡壘的一樣），全軍出擊、拉回、換團都叫得動，叫走了就跟車沒關係
+      const c = g.byId.get(u.car), here = u.sq === 'truck' || (u.sq === 'def' && u.fwd && !u.ret); if (!c || c.dead || !here) { free(g, u, !here && u.sq !== 'hunt' /* 追車追到一半被單挑借走，回來已經沒在追了：也要歸隊 */); return false; } u.mic = null; if (c.st === 'go') { if (hyp(c.x - u.x, c.y - u.y) < 34) { board(g, c, u); return true; } u.tgt = null; R.moveTo(g, u, c.x, c.y, dt); return true; } const s = u.spot; if (s && !u.tgt && (u.ord.t !== 'idle' || u.ord.x !== s.x || u.ord.y !== s.y)) u.ord = { t: 'idle', x: s.x, y: s.y }; return false;
     },
     aim: (g, a, e, s) => (e.k === 'truck' && a.o !== e.o && e.hunt > g.t ? s - 90 : s), // 對手下令打車：先打車，不先打旁邊的兵
     mind(S, q, s) { // 車在外面：現在買的兵幾秒就到他家，比平常更值得買
@@ -73,7 +73,7 @@
   function board0(u, c) { u.card = 'truck'; u.car = c.id; u.sq = 'truck'; u.spot = null; u.mic = u.leg = u.cv = u.ret = null; u.on = u.post = u.fwd = false; u.tgt = null; u.wp = null; } // 叫他上車：自己跑過去
   function board(g, c, v) { v.lift = c.id; v.air = c.id; v.hide = -1; v.car = c.id; v.card = 'truck'; v.sq = 'truck'; v.tgt = null; v.spot = null; v.x = c.x; v.y = c.y; v.ord = { t: 'idle' }; v.mic = v.leg = v.cv = v.ret = null; v.on = v.post = v.fwd = false; }
   function seat(g, c, v) { // 站在車子前面那一側，圍成一圈
-    v.car = c.id; v.card = 'truck'; v.sq = 'truck'; v.mic = v.leg = v.cv = v.ret = null; v.on = v.post = v.fwd = false; v.lift = 0; const used = new Set(post(g, c).filter(u => u !== v).map(u => u.seatNo)); let i = 0; while (used.has(i)) i++; v.seatNo = i; const h = g.p[1 - c.o].home, a = DM.atan2(h.y - c.y, h.x - c.x) + (i % 2 ? 1 : -1) * Math.ceil((i % 7) / 2) * 0.42, r = T.guard + Math.floor(i / 7) * 20, q = R.freeNear(g, clamp(c.x + DM.cos(a) * r, 14, W - 14), clamp(c.y + DM.sin(a) * r, 14, H - 14)); v.spot = { x: q.x, y: q.y }; v.ord = { t: 'idle', x: q.x, y: q.y }; v.tgt = null; v.wp = null;
+    v.car = c.id; v.card = 'truck'; v.sq = 'def'; v.fwd = true; v.mic = v.leg = v.cv = v.ret = null; v.on = v.post = false; v.lift = 0; const used = new Set(post(g, c).filter(u => u !== v).map(u => u.seatNo)); let i = 0; while (used.has(i)) i++; v.seatNo = i; const h = g.p[1 - c.o].home, a = DM.atan2(h.y - c.y, h.x - c.x) + (i % 2 ? 1 : -1) * Math.ceil((i % 7) / 2) * 0.42, r = T.guard + Math.floor(i / 7) * 20, q = R.freeNear(g, clamp(c.x + DM.cos(a) * r, 14, W - 14), clamp(c.y + DM.sin(a) * r, 14, H - 14)); v.spot = { x: q.x, y: q.y }; v.ord = { t: 'idle', x: q.x, y: q.y }; v.tgt = null; v.wp = null;
   }
   function free(g, v, keep) { v.card = null; v.car = 0; v.chase = 0; v.lift = 0; v.spot = null; v.wp = null; if (!keep) { v.sq = 'def'; v.on = v.fwd = false; } }
   function halt(g, u) { for (const v of post(g, u)) if (u.st !== 'park') seat(g, u, v); /* 還在走過來的：也改到新的停車點旁邊站 */ u.st = 'park'; u.away = false; u.parkT = g.t; u.hopT = 0.35; u.jam = 0; u.wp = null; if (crew(g, u).length) honk(g, u); }

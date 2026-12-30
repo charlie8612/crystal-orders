@@ -45,7 +45,7 @@
   };
   // steps：這個選項會做的事，每一步是 [種類, 對象, 數量]。par：每一步同時開始，不用等前一步
   const C = {
-    o_push: { name: '二礦前壓', par: true, steps: () => [['units', 'gun', 3], ['units', 'fast', 1], ['march', '', 1]] },
+    o_push: { name: '槍車齊練', par: true, steps: () => [['units', 'gun', 3], ['units', 'fast', 1], ['march', '', 1]] },
     o_mass: { name: '爆兵', par: true, steps: () => [['build', 'bar', 1], ['units', 'gun', 3]] },
     o_boom: { name: '加班採礦', par: true, steps: () => [['wrk', 'wrk', 3]] },
     o_drag: { name: '拉扯消耗', par: true, steps: () => [['units', 'gun', 3], ['units', 'fast', 1]] },
@@ -63,7 +63,7 @@
     all: { name: '總動員', steps: () => [] },
     o_greed: { name: '大開礦', par: true, steps: () => [['wrk', 'wrk', 3]] },
     o_raid: { name: '車隊騷擾', par: true, steps: () => [['units', 'fast', 3], ['wrk', 'wrk', 1]] },
-    o_rush: { name: '單礦前壓', par: true, steps: () => [['units', 'gun', 5], ['march', '', 1]] },
+    o_rush: { name: '搶先練兵', par: true, steps: () => [['units', 'gun', 5], ['march', '', 1]] },
     o_wall: { name: '碉堡穩守', par: true, steps: () => [['build', 'tur', 2], ['units', 'gun', 2], ['wrk', 'wrk', 1]] },
     o_tech: { name: '科技直上', par: true, steps: () => [] },
     o_full: { name: '戰術', par: true, steps: () => [] }, // 兵力滿的時候用：只做不用人口的部分
@@ -71,11 +71,11 @@
   // way：方向，同一手三張一定不同方向。戰術：0:40 第一次，之後每三分鐘選一次。馬上送一點東西，再加 90 秒的加成。m＝傾向（正：進攻、負：發育防守）；need：什麼時候才會出現
   const open = {
     greed: { way: 'eco', m: -1, gain: 50, perk: '90 秒內開礦省 50', slot: 0, kind: 'eco', art: 'exp', name: '大開礦', line: '＋3 工兵，沒有兵', more: '錢最多，怕早打', beat: '他把錢拿去開礦，兵比較少：趁早打過去，或偷他的工兵' },
-    raid: { way: 'har', m: 0.7, gain: 1, buf: { spd: 0 }, perk: '90 秒內衝車每隊多 1 台', slot: 0, kind: 'har', art: 'fast', name: '車隊騷擾', line: '3 台車偷工兵＋1 工兵', more: '拖慢他，怕碉堡', beat: '他會一直來偷工兵：礦區放碉堡，多練槍兵' },
-    rush: { way: 'atk', m: 1, gain: 1, need: c => c.nb < 2, perk: '90 秒內槍兵每隊多 1 個', slot: 1, kind: 'atk', art: 'go', name: '單礦前壓', line: '＋5 槍兵，全軍出擊', more: '不開礦，賭他沒兵', dir: true, beat: '他很早就打過來：先守住，他後面會沒錢' },
+    raid: { way: 'har', m: 0.7, gain: 1, buf: { spd: 0 }, perk: '90 秒內衝車每隊多 1 台', slot: 0, kind: 'har', art: 'fast', name: '車隊騷擾', line: '＋3 衝車 1 工兵', more: '拖慢他，怕碉堡', beat: '他會一直來偷工兵：礦區放碉堡，多練槍兵' },
+    rush: { way: 'atk', m: 1, gain: 1, need: c => c.nb < 2, perk: '90 秒內槍兵每隊多 1 個', slot: 1, kind: 'atk', art: 'go', name: '搶先練兵', line: '＋5 槍兵', more: '兵先多，錢會慢', dir: true, beat: '他先練一大批兵：先守住，他後面會沒錢' },
     wall: { way: 'def', m: -0.7, gain: 1, perk: '90 秒內碉堡多 1 座', slot: 1, kind: 'army', art: 'tur', name: '碉堡穩守', line: '2 碉堡 2 槍兵 1 工兵', more: '擋搶攻，出擊晚', beat: '他把錢蓋成碉堡：前期別硬打，多開礦，再用砲車轟' },
     tech: { way: 'tech', m: -0.2, gain: 50, need: c => c.lab, perk: '90 秒內研究省 50', slot: 2, kind: 'spy', art: 'lab', name: '科技直上', line: '研究一條＋3 槍兵', more: '能力最早，兵少', sub: 'tech', beat: '他把錢花在研究，兵比較少：研究好之前打過去' },
-    push: { way: 'atk', m: 1, buf: { spd: 0.15, atk: 0.1 }, need: c => c.nb > 1, perk: '90 秒內部隊跑快 15%、傷害 +10%', kind: 'atk', art: 'go', name: '二礦前壓', line: '＋3 槍兵 1 衝車，全軍出擊', more: '邊賺錢邊壓', dir: true },
+    push: { way: 'atk', m: 1, buf: { spd: 0.15, atk: 0.1 }, need: c => c.nb > 1, perk: '90 秒內部隊跑快 15%、傷害 +10%', kind: 'atk', art: 'go', name: '槍車齊練', line: '＋3 槍兵 1 衝車', more: '這一波跑得快、打得重', dir: true },
     mass: { way: 'army', m: 0.5, buf: { train: 0.4 }, perk: '90 秒內練兵快 40%', kind: 'army', art: 'bar', name: '爆兵', line: '送 1 座兵營＋3 槍兵', more: '兵海，要有錢' },
     boom: { way: 'eco', m: -0.8, buf: { inc: 0.25 }, perk: '90 秒內收入 +25%', kind: 'eco', art: 'inc', name: '加班採礦', line: '＋3 工兵', more: '賺最快，怕騷擾' },
     drag: { way: 'atk', m: 0.4, buf: { def: 0.12, heal: 0.04 }, need: c => c.army > 5, perk: '90 秒內少受 12% 傷害，沒打架會補血', kind: 'atk', art: 'poke', name: '拉扯消耗', line: '＋3 槍兵 1 衝車', more: '適合邊打邊退' },
@@ -209,8 +209,11 @@
     go: 2.5,         // 電腦：這個動作值幾分以上才按（分數跟下排同一把尺，foe.js 的 rate）
   };
   K.autoCast = { late: 30, back: 60 }; // 特別牌全交給副官（12-29 使用者：法術不要手動放）：買了自己挑時機和位置丟；要選地點的（補貨車停哪、整座搬去哪…）直接用副官最推薦的那個。late：等這麼多秒還沒有好時機，就找個還可以的地方用；back：等這麼多秒都用不上，錢退回來。電腦挑時機用的也是同一套（各牌的 aim2／late）。關掉：K.xCast
-  K.team = { // 兵團（team.js）：① 主力、② 從主力分出去的一隊
+  K.hands = typeof location !== 'undefined' && /[?&]hands=1\b/.test(location.search); /* 網址加 ?hands=1 就是手動版（備案） */ // 兵要不要人來控：true＝上排指揮卡、①②③、守家按鈕那一套；false＝全交給副官（使用者 12-30 定案。boss.js 決定誰去哪，chief.js 照著做）
+  K.team = { // 兵團（team.js）：① 主力、②③ 從主力分出去的隊
     part: 0.3, min: 2, max: 6, // ② 佔全部的幾成；最少、最多幾個
+    lone: 4, // 主力一個都不剩幾秒，側翼就回來當主力
+    n3: 20, three: [0.2, 3, 5], wide: 360, // ③：全部有幾個以上才分（14 個就分的話，主力常常只剩 4 個。強弱上 14、20、只分兩團都分不出差別，各 96 場）；佔全部的幾成、最少、最多幾個；跟在主力旁邊多遠
     front: 0.7, art: 0.35, carMax: 12, // 衝車怎麼分由副官看情況（12-29 使用者）：優先去 ② 從側邊切；① 的槍兵和砲車不到他兵力的 front 倍，就留幾台補正面；他的砲車佔 art 以上，留一半在 ① 衝砲車；② 最多 carMax 台
     keep: 3,         // 副官自己分的時候，① 至少留幾個
     home: [0.2, 2, 5, 6], // 「守家」開著：留全部的幾成在家、最少、最多幾個；全部不到第四個數就先不留

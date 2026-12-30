@@ -8,9 +8,9 @@
 
 ## 中文
 
-用「三選一」的牌指揮整場即時戰略。你決定要練什麼、什麼時候打；兵會自己走位、集火、撤退。沒玩過即時戰略也能玩，手機和電腦的瀏覽器都可以，不用安裝。
+用「三選一」的牌指揮整場即時戰略。你決定練什麼、研究什麼、什麼時候開礦；守家、進攻、偷襲由副官自己決定。沒玩過即時戰略也能玩，手機和電腦的瀏覽器都可以，不用安裝。
 
-還在開發中，現在是 0.22 版。這裡放的是**跟線上一樣的穩定版**，每次更新遊戲都會一起更新。
+還在開發中，現在是 0.23 版。這裡放的是**跟線上一樣的穩定版**，每次更新遊戲都會一起更新。
 
 ### 三個種族
 
@@ -57,9 +57,9 @@ python3 -m http.server 8000
 
 ## English
 
-A real-time strategy game you command by picking one of three cards. You decide what to train and when to strike; your units handle positioning, focus fire and retreat on their own. No RTS experience needed. It runs in the browser on phones and computers, with nothing to install.
+A real-time strategy game you command by picking one of three cards. You decide what to train, what to research and when to open a new mine; your adjutant decides when to defend, attack or raid. No RTS experience needed. It runs in the browser on phones and computers, with nothing to install.
 
-Work in progress, currently version 0.22. This repository holds **the same stable version that is live**, and it is updated whenever the game is. The game itself is in Traditional Chinese only for now.
+Work in progress, currently version 0.23. This repository holds **the same stable version that is live**, and it is updated whenever the game is. The game itself is in Traditional Chinese only for now.
 
 ### Three factions
 
