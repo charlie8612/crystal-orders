@@ -3,7 +3,7 @@
 // 邊打邊退：開槍不用站定，所以一路退一路打。先往援軍那邊拉開；追兵拉長、前面只剩幾個時停下來一起吃掉；
 // 退到援軍背後，等他們接火再一起反打；殘血的自己站到射程外。全是衝車又打不過，就往空地繞開，不躲進死角。
 const K = { run: 5, loss: 1, weak: 2, lead: 32, keep: 1, crowd: 0.5, gain: 8, join: 16, pull: 4, away: 3, step: 26, back: 120, inn: 90, look: 0.5, commit: 0.5, esc: 2, escR: 300, focus: 1, share: 1, stop: 1 };
-const BASE={gun:1,fast:1,art:1},kin=(k,U)=>BASE[k]?k:BASE[(U[k]||{}).like]?U[k].like:(U[k]||{}).range<30?'fast':'gun',cst=(k,U)=>(U[k]||{}).cost||50; // 新牌的兵：動作照牌檔寫的 like（像哪一種）；沒寫價錢當 50
+const BASE={gun:1,fast:1,art:1},kin=(k,U)=>BASE[k]?k:BASE[(U[k]||{}).like]?U[k].like:(U[k]||{}).range<30?'fast':'gun',cst=(k,U)=>(U[k]||{}).worth||(U[k]||{}).cost||50; // 新牌的兵：動作照牌檔寫的 like（像哪一種）；沒寫價錢當 50
 const H = (x, y) => Math.sqrt(x * x + y * y), Q = Math.SQRT1_2, DIR = [[0, 0], [1, 0], [Q, Q], [0, 1], [-Q, Q], [-1, 0], [-Q, -Q], [0, -1], [Q, -Q]];
 const NB = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const F64 = () => new Float64Array(256), EX = F64(), EY = F64(), E0 = F64(), E1 = F64(), E2 = F64(), E3 = F64(), E4 = F64(), E5 = F64(), EW = F64(), PX = F64(), PY = F64(); // 內圈暫存，省得一直開新陣列

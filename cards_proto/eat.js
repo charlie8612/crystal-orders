@@ -7,6 +7,9 @@
   const init = api => { api.way.eat = (T, { g, P, X, o, p, plus }) => {
     const Z = K.race.eat, beat = K.race.beat, belly = X.belly = p.belly = [], man = q => !!q && !q.hole && !!U[q.id] && q.id !== 'wrk'; X.mouth = null; let k = null, first = true;
     const food = q => !!q && !q.hole && !q.aid && !q.few && !T.apart(q) && q.kind !== 'sos' && q.cost() > 0, alive = () => { const m = X.mouth; if (!m) return null; m.f = m.f.filter(q => X.trio && X.trio.includes(q)); if (m.e && !(X.trio && X.trio.includes(m.e))) m.e = null; if (!m.f.length) X.mouth = null; return X.mouth; }; // man：有嘴的（只有兵）；food：能餵的（急補、救急、免費的不行）
+    // 吃一口、兩口，這隊多幾隻（人口不夠就少一點）。牌上的數字跟著變：name9 是沒吃之前的名字
+    const cnt9 = E => +(/×\s*(\d+)/.exec(E.name9 || E.name || '') || [0, 1])[1]; X.extra = (E, n) => (n && Z.more[E.id] ? Math.max(0, Math.min(Z.more[E.id][Math.min(n, 2) - 1], Math.floor(P.room() / U[E.id].supply) - cnt9(E))) : 0);
+    const label9 = () => { for (const q of X.trio || []) if (man(q)) { q.name9 = q.name9 || q.name; const m = X.mouth && eater() === q ? X.extra(q, X.mouth.f.length) : 0; q.name = m ? q.name9.replace(/×\s*\d+/, `×${cnt9(q) + m}`) : q.name9; } };
     X.isFood = food; X.isMan = man; X.foods = q => { const m = X.mouth; return m && man(q) && !m.f.includes(q) && (!m.e || m.e === q) ? m.f : []; };
     // 吃了什麼就會什麼。v：這隊兵大約多值幾倍（副官算打不打得贏用）
     X.gift = (E, F) => { if (!F.length) return null; const q = { eat: F.map(f => f.id), v: 1 }; let n = 0; for (const f of F) { if (f.id === 'gun') { q.far = U[E.id].range < 30 ? Z.bite / U[E.id].range : Z.far; q.v *= Z.val.far; } else if (f.id === 'fast') { q.spd = Z.spd; q.quick = Z.quick; q.v *= Z.val.spd; } else if (f.id === 'art') { q.splash = Z.splash; q.v *= Z.val.splash; } else n++; } if (n) { q.tough = Z.tough[n - 1]; q.v *= Z.val.tough[n - 1]; } return q; };
@@ -17,7 +20,7 @@
     //   X.bars(食物, 兵) → { id, kind, bites, now, next, dull, say }：吃這一口的前後；X.bars(null, 兵) → { id, now, bites }，如果有牌等著被吃、點牠就會吃到，也有 next
     //   now、next 都是一隻的 { n 幾隻, range 射程, spd 速度, every 幾秒打一下, area 範圍（槍兵衝車＝濺到旁邊幾成傷，砲車＝炸開的圈）, hp 等於多少血 }；dull：這種兵吃這個幾乎沒差
     const ABIL = X.abil = { gun: '打得遠', fast: '跑得快', art: '打一片', etc: '耐打' }, kindOf = X.kindOf = q => (['gun', 'fast', 'art'].includes(q.id) ? q.id : 'etc'), TOP9 = 2, dull9 = (e, z) => e.id === 'art' && (z === 'gun' || z === 'art'), list9 = l => l.map(f => ({ id: f.id, art: f.art, name: f.name })); // 砲車本來就打得遠、本來就打一片：現在的規則吃了都沒有用
-    const one9 = (E, F) => { const u = U[E.id], G = X.gift(E, F) || {}, m = /×\s*(\d+)/.exec(E.name || ''); return { n: m ? +m[1] : 1, range: Math.round(u.range * (G.far || 1)), spd: Math.round(u.spd * (G.spd || 1)), every: Math.round(u.every * (G.quick || 1) * 100) / 100, area: u.splash ? u.splash : G.splash ? Math.round(G.splash.part * 100) : 0, hp: Math.round(u.hp / (G.tough || 1)) }; };
+    const one9 = (E, F) => { const u = U[E.id], G = X.gift(E, F) || {}, m = cnt9(E) + X.extra(E, F.length); return { n: m, range: Math.round(u.range * (G.far || 1)), spd: Math.round(u.spd * (G.spd || 1)), every: Math.round(u.every * (G.quick || 1) * 100) / 100, area: u.splash ? u.splash : G.splash ? Math.round(G.splash.part * 100) : 0, hp: Math.round(u.hp / (G.tough || 1)) }; };
     const eater = () => { const m = X.mouth; if (!m || !X.trio) return null; if (m.e) return m.e; const l = X.trio.filter(q => man(q) && !m.f.includes(q)); return l.length === 1 ? l[0] : null; };
     X.pet = () => { const m = X.mouth, e = eater(); return m && e ? { q: e, i: X.trio.indexOf(e), eat: list9(m.f), kinds: m.f.map(kindOf), n: m.f.length, max: TOP9 } : null; };
     X.mayFeed = X.canFeed = f => food(f) && f !== X.want && !X.aim && !!X.trio && X.trio.some(q => q !== f && man(q)); X.noFeed = () => '';
@@ -48,11 +51,11 @@
     const hole = b => ({ id: 'belly' + b.slot, hole: true, kind: 'hole', art: b.art, name: b.name, b, line: () => `還要 ${b.left} 手`, cost: () => 1e9 }); X.holeOf = hole;
     T.rest = (C, l) => (C.keep && X.mouth && X.mouth.e === C.keep ? l.filter(q => X.mouth.f.includes(q)) : []); // 先買別張：存錢那張嘴裡的還含著
     T.chosen = (C, run) => { // 付得成才真的吃下去
-      const q = C.picked, f = X.foods(q).slice(), n = P.plans.length, e = run(); if (e) return e; plus('pick'); const free = X.trio ? X.trio.filter(z => food(z) && z !== q).length : 0; if (man(q) && free) plus('chance'); if (man(q)) plus('ate' + f.length); if (!f.length) { if (!(C.keep && X.mouth && X.mouth.e === C.keep)) X.mouth = null; return null; }
-      if (P.plans.length > n) P.plans[P.plans.length - 1].gift = X.gift(q, f); for (const z of f) belly.push({ slot: X.trio.indexOf(z), id: z.id, name: z.name, art: z.art, left: Z.hold, at: g.t }); T.ate = f; X.mouth = null; X.ateT = g.t; return null;
+      const q = C.picked, f = X.foods(q).slice(), n = P.plans.length, m = man(q) ? X.extra(q, f.length) : 0, e = run(); if (e) return e; plus('pick'); const free = X.trio ? X.trio.filter(z => food(z) && z !== q).length : 0; if (man(q) && free) plus('chance'); if (man(q)) plus('ate' + f.length); if (!f.length) { if (!(C.keep && X.mouth && X.mouth.e === C.keep)) X.mouth = null; return null; }
+      if (P.plans.length > n) { const pl = P.plans[P.plans.length - 1], z = pl.steps.find(z => z.t === 'units'), a = z && z.mix.find(e => e[0] === q.id); pl.gift = X.gift(q, f); if (a && m) { z.n += m; a[1] += m; z.time += m * (K.train[q.id] || 0); if (pl.name) pl.name = pl.name.replace(/×\s*\d+/, `×${cnt9(q) + m}`); } } for (const z of f) belly.push({ slot: X.trio.indexOf(z), id: z.id, name: z.name, art: z.art, left: Z.hold, at: g.t }); T.ate = f; X.mouth = null; X.ateT = g.t; return null;
     };
     T.digest = () => { if (T.real) for (const b of belly) if (g.t - b.at >= beat - 1e-6) { b.left--; b.at = g.t; } for (let i = belly.length - 1; i >= 0; i--) if (belly[i].left <= 0) { plus('digest'); belly.splice(i, 1); } };
-    T.step = () => { if (X.mouth) { alive(); if (X.mouth && !X.mouth.e && X.want && man(X.want) && !X.mouth.f.includes(X.want)) X.mouth.e = X.want; } };
+    T.step = () => { if (X.mouth) { alive(); if (X.mouth && !X.mouth.e && X.want && man(X.want) && !X.mouth.f.includes(X.want)) X.mouth.e = X.want; } label9(); };
   }; };
   if (node) module.exports = init; else init(root.TRIO);
 })(this);

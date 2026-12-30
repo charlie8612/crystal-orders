@@ -49,7 +49,7 @@ function think(c){
       const hot=hurt(ux,uy,l);if(hot){let b=null,bs=hot-(l>1?8:0)-0.5;for(const e of DIR){if(!c.free(u.x+e[0]*30,u.y+e[1]*30))continue;const s=hurt(e[0],e[1],999)-(e[0]*ux+e[1]*uy)*8;if(s<bs){bs=s;b=e}}if(b){x=u.x+b[0]*50;y=u.y+b[1]*50}}}
     c.set(u,x,y,t)};
   // 遠程挑目標：打掉的錢最多的先打，剋的、殘血的加分，已經夠打死就換人
-  const N=Z.length,ZX=xs(Z),ZY=ys(Z),ZR=new Float64Array(N),put=new Float64Array(N),base=new Float64Array(N);for(let i=0;i<N;i++){const z=Z[i],e=U[z.k];ZR[i]=z.r;base[i]=(e.cost||50)/e.hp*(1+1.6*(1-z.hp/e.hp))}let crowd=null;
+  const N=Z.length,ZX=xs(Z),ZY=ys(Z),ZR=new Float64Array(N),put=new Float64Array(N),base=new Float64Array(N);for(let i=0;i<N;i++){const z=Z[i],e=U[z.k];ZR[i]=z.r;base[i]=(e.worth||e.cost||50)/e.hp*(1+1.6*(1-z.hp/e.hp))}let crowd=null;
   const pick=u=>{if(u.cd>=0.14){const z=m.aim.get(u.id);if(z&&!z.dead)return z} // 還在裝填：槍口先對著上一個目標，不用重挑
     const r=c.range(u)+u.r,d=U[u.k],lo=d.min?d.min+u.r:-1;let b=-1,bs=0;
     if(d.splash&&!crowd)crowd=Z.map(z=>{let k=1;for(const v of Z)if(v!==z&&D2(v,z)<900)k*=1.5;return k});

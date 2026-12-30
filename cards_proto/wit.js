@@ -19,9 +19,10 @@
   const short = (g, P, X) => { const V = P.army().reduce((s, u) => s + U[u.k].cost, 0) + P.count('tur') * W.fear.tur; return his(g, P, X) - V; }; // 他比我多多少（碉堡也算一份）
   const afraid = (g, P, X) => W.fear.on > 0 && short(g, P, X) > W.fear.dig; // 這時候不開新礦
 
+  const back9 = (g, P) => { const c = R.upCost(g, P.o, 'inc'), a = D.ups.inc.gain; return c == null ? 999 : c / Math.max(0.1, R.income(g, P.o) / (1 + a * g.p[P.o].lv.inc) * a); }; // 再升一次採集，幾秒回本
   // 四個應對習慣（誰當對手都有）。加在平常的分數上
   function habit(g, P, X, q) {
-    const e = g.p[1 - P.o], keen = X.keen || 1; let s = 0; const main = W.beat.on ? mainly(g, P, X) : ''; if (man(q)) s += (main === 'art' ? 0 : W.taste[q.id] || 0); /* 不知道他練什麼的時候：槍兵最不吃虧 */ if (main && man(q) && (U[main].good || []).includes(q.id)) s -= W.beat.bad * keen; /* 他幾乎都是剋這種的：別練來送 */ if (q.id === 'inc' && g.t < W.beat.early && !g.p[P.o].lv.inc && !P.threat() && !P.coming()) s += W.beat.inc; /* 早點升一次採集最划算 */
+    const e = g.p[1 - P.o], keen = X.keen || 1; let s = 0; const main = W.beat.on ? mainly(g, P, X) : ''; if (man(q)) s += (main === 'art' ? 0 : W.taste[q.id] || 0); /* 不知道他練什麼的時候：槍兵最不吃虧 */ if (main && man(q) && (U[main].good || []).includes(q.id)) s -= W.beat.bad * keen; /* 他幾乎都是剋這種的：別練來送 */ if (q.id === 'inc' && !P.threat() && !P.coming() && ((g.t < W.beat.early && !g.p[P.o].lv.inc) || (W.beat.back && back9(g, P) < W.beat.back))) s += W.beat.inc; /* 早點升一次採集最划算；之後只要幾秒內就回本也升（以前只有養家會一直升，另外兩族五分鐘才升半次，收入差一倍） */
     if (main === 'gun') { const V = P.army().reduce((s, u) => s + U[u.k].cost, 0), sg = g.p[P.o].lv.siege, tur = P.count('tur'); // 他幾乎都是槍兵：先蓋兩座碉堡擋住，兵夠了就去研究重砲，研究好就出砲車
       if (q.id === 'wall' && tur < W.beat.tur) s += W.beat.wall * keen; if (q.id === 'tech' && !sg && V + tur * 200 > W.beat.from) s += W.beat.tech * keen; if (q.id === 'art' && sg) s += W.beat.art * keen; }
     if (q.id === 'tech') return s;
@@ -40,13 +41,13 @@
   };
   function eat(g, P, X, S, base) {
     const p = g.p[P.o], mode = X.wit || 'smart', T3 = X.trio, d = danger(P), open = T3.filter(q => q && !q.hole).length, l = []; T3.forEach((q, i) => { if (q.hole) return; const b = base[i]; if (!man(q)) { l.push([b, i]); return; }
-      const F = T3.map((f, j) => ({ f, j })).filter(z => z.j !== i && X.isFood(z.f)), gain = F.map(z => help(g, P, q, z.f, S) * Math.min(1.8, q.cost() / 200)), lose = F.map(z => W.eat.slot[Math.min(2, d)] * (open < 3 ? W.eat.last : 1) + Math.max(0, base[z.j] - W.eat.good) * W.eat.miss - (z.f.tied ? 0.3 : 0)); if (mode === 'never' || !F.length) { l.push([b, i]); return; }
-      if (mode === 'always' || mode === 'mono') { l.push([b + (mode === 'mono' && q.id === 'gun' ? 9 : 0), i, F.map(z => 20 + z.j * 3 + i)]); return; } /* 每次都用：選哪張跟平常一樣，只要選了兵就一定餵滿 */ l.push([b, i]); F.forEach((z, a) => { l.push([b + gain[a] - lose[a], i, [20 + z.j * 3 + i]]); F.forEach((y, c) => { if (c > a) l.push([b + gain[a] + gain[c] - lose[a] - lose[c] - W.eat.two, i, [20 + z.j * 3 + i, 20 + y.j * 3 + i]]); }); }); });
+      const F = T3.map((f, j) => ({ f, j })).filter(z => z.j !== i && X.isFood(z.f)), gain = F.map(z => help(g, P, q, z.f, S) * Math.min(1.8, q.cost() / 200) + W.eat.more * X.extra(q, 1) / (K9[q.id] || 1)), lose = F.map(z => W.eat.slot[Math.min(2, d)] * (open < 3 ? W.eat.last : 1) + Math.max(0, base[z.j] - W.eat.good) * W.eat.miss - (z.f.tied ? 0.3 : 0)); if (mode === 'never' || !F.length) { l.push([b, i]); return; }
+      if (mode === 'always' || mode === 'mono') { l.push([b + (mode === 'mono' && q.id === 'gun' ? 9 : 0), i, F.map(z => 20 + z.j * 3 + i)]); return; } /* 每次都用：選哪張跟平常一樣，只要選了兵就一定餵滿 */ const net = v => b + (v > 0 ? v * W.eat.pull : v); /* 餵了更好就餵，但不能因為有得餵就一直練兵、不補工兵不升採集（以前這樣，兩分鐘後收入只有養家的一半） */ l.push([b, i]); F.forEach((z, a) => { l.push([net(gain[a] - lose[a]), i, [20 + z.j * 3 + i]]); F.forEach((y, c) => { if (c > a) l.push([net(gain[a] + gain[c] - lose[a] - lose[c] - W.eat.two), i, [20 + z.j * 3 + i, 20 + y.j * 3 + i]]); }); }); });
     return l;
   }
 
   // ---------- 養家 ----------
-  const part = (q, s) => { const id = q.id, r = Z.raise; return id === 'wall' ? r.wall.n[s] / 2 * (0.4 + 0.6 * r.wall.hp[s]) : id === 'inc' ? r.inc[s] / D.ups.inc.gain : id === 'wrk' ? ((q.n9 || 4) + r.wrk[s]) / (q.n9 || 4) : (r[id][s] / K9[id]) * (id === 'art' && !s ? 0.87 : 1); }, K9 = { gun: 4, fast: 3, art: 2 };
+  const part = (q, s) => { const id = q.id, r = Z.raise; return id === 'wall' ? r.wall.n[s] / 2 * (0.4 + 0.6 * r.wall.hp[s]) : id === 'inc' ? r.inc[s] / D.ups.inc.gain : id === 'wrk' ? ((q.n9 || 4) + r.wrk[s]) / (q.n9 || 4) : (r[id][s] / K9[id]) * (id === 'art' && !s ? 0.87 : 1); }, K9 = K.lot;
   function raise(g, P, X, S, base) {
     const mode = X.wit || 'smart', T3 = X.trio, w = W.raise; if (mode === 'never') return base.map((b, i) => [b, i]); if (mode === 'mono') return base.map((b, i) => [b + (T3[i].id === 'gun' ? 9 : 0), i]);
     if (mode === 'always' || mode === 'old') return base.map((b, i) => { const q = T3[i]; return [b * 0.1 + (!q.pot ? -5 : mode === 'old' ? (4 - q.top + q.sz) * 3 : q.sz * 3), i]; }); // 永遠拿最大的／永遠拿最快謝的

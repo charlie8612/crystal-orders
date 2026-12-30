@@ -9,7 +9,7 @@ const K={
   keep:0.03,step:0.28,                  // 不抖／一步多久
   go:0.4,hold:2.5,fd:0.08,fcap:3,
   ag:1.5,ef:2,er:120 };                 // 砲車先打槍兵；站在自己砲車旁邊的槍兵先打衝車（待辦 47）     // 衝車：幾成槍兵接上火才衝／衝多久／嫌遠／一個目標最多幾台
-const BASE={gun:1,fast:1,art:1},kin=(k,U)=>BASE[k]?k:BASE[(U[k]||{}).like]?U[k].like:(U[k]||{}).range<30?'fast':'gun',cst=(k,U)=>(U[k]||{}).cost||50; // 新牌的兵：動作照牌檔寫的 like（像哪一種）；沒寫價錢當 50
+const BASE={gun:1,fast:1,art:1},kin=(k,U)=>BASE[k]?k:BASE[(U[k]||{}).like]?U[k].like:(U[k]||{}).range<30?'fast':'gun',cst=(k,U)=>(U[k]||{}).worth||(U[k]||{}).cost||50; // 新牌的兵：動作照牌檔寫的 like（像哪一種）；沒寫價錢當 50
 const H=(x,y)=>Math.sqrt(x*x+y*y),Q=Math.SQRT1_2,DX=[0,1,Q,0,-Q,-1,-Q,0,Q],DY=[0,0,Q,1,Q,0,-Q,-1,-Q];
 // 每一對的距離只算一次（gap＝扣掉兩邊身體）
 let GP=new Float64Array(4096),HP=new Float64Array(64),NI=new Int32Array(256);

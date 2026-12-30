@@ -213,7 +213,7 @@
   // 聰明挑目標（D.smart 才有）：這一槍值多少錢 ＝ 打掉的血佔他幾成 × 他的身價；剋的、快死的、大家正在打的優先，打夠死了就換下一個
   function aims(g) { if (g.aimT === g.t) return g.aimM; const m = new Map(); for (const u of g.units) if (!u.dead && u.tgt && u.k !== 'wrk' && !u.air) { const e = g.byId.get(u.tgt); if (e && !e.b && !e.dead && gap(u, e) <= rangeOf(g, u) + 12) { const v = m.get(e.id) || { n: 0, d: 0 }; v.n++; v.d += def(u).hit[e.k]; m.set(e.id, v); } } g.aimT = g.t; return (g.aimM = m); }
   function worth(g, a, e, q, r0, near) {
-    const d = def(a), n = d.hit[e.k] || 1, w = D.smart, mine = a.tgt === e.id, A = aims(g).get(e.id), put = A ? A.d - (mine ? n : 0) : 0; let v = n / e.max * (U[e.k].cost || 50) * (1 + (1 - e.hp / e.max) * w.low);
+    const d = def(a), n = d.hit[e.k] || 1, w = D.smart, mine = a.tgt === e.id, A = aims(g).get(e.id), put = A ? A.d - (mine ? n : 0) : 0; let v = n / e.max * (U[e.k].worth || U[e.k].cost || 50) * (1 + (1 - e.hp / e.max) * w.low);
     if (d.splash) { let c = 0; for (const z of near) if (z !== e && hyp(z.x - e.x, z.y - e.y) < d.splash + 8) c++; v *= 1 + c * 0.55; } // 砲車：往人堆裡打
     let s = -w.k * Math.log2(Math.max(0.05, v / 5)); if (put > 0) s += put >= e.hp ? w.over : -w.focus * Math.min(1, put / e.hp * 2); // 別人這一輪就會打死他：換人打
     return s + (q > r0 ? (q - r0) * w.walk + w.out + r0 * w.near : q * w.near) - (mine ? w.stick : 0) - (d.good && d.good.includes(e.k) ? w.good : 0);

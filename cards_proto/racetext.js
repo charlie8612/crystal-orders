@@ -9,16 +9,16 @@
 (function (root) {
   const node = typeof module !== 'undefined';
   const init = K => {
-    const D = node ? require('../rts_proto/data.js') : root.DATA || (root.RTS && root.RTS.D), Z = K.race, nm = { gun: '槍兵', fast: '衝車', art: '砲車', wrk: '工兵', wall: '碉堡', inc: '升級採集' }, unit = { gun: '隻', fast: '隻', art: '隻', wrk: '個', wall: '座' }, base = { gun: 4, fast: 3, art: 2, wall: 2 };
+    const D = node ? require('../rts_proto/data.js') : root.DATA || (root.RTS && root.RTS.D), Z = K.race, nm = { gun: '槍兵', fast: '衝車', art: '砲車', wrk: '工兵', wall: '碉堡', inc: '升級採集' }, unit = { gun: '隻', fast: '隻', art: '隻', wrk: '個', wall: '座' }, base = { ...K.lot, wall: 2 };
     const live = X => X && X.trio && !X.aim && !(X.first && !X.open) ? X.trio : null, fin = q => !!q && !q.hole && q.cost() > 0, amt = (id, n) => (id === 'inc' ? `+${n}%` : `${n} ${unit[id] || '個'}`), x9 = (n, s) => Math.round(n * Z.stack.mult[s] + 1e-6), CN = ['零', '一', '兩', '三', '四', '五'], cn = n => CN[n] || n;
     const RT = {
       eat: {
         line: '把不要的牌餵給兵，兵就學會新本事',
-        get how() { return `把不要的牌拖到兵牌上餵牠，再點那張兵：只付兵的錢，那隊兵多一種本事。吃槍兵打得遠、吃衝車跑得快、吃砲車打一片、吃其他的更耐打。被吃掉的那一格要空${cn(Z.eat.hold)}手（再選${cn(Z.eat.hold)}次牌），那段時間那種牌也不會來`; },
+        get how() { return `把不要的牌拖到兵牌上餵牠，再點那張兵：只付兵的錢，那隊兵多一種本事，每吃一口還多一隻（砲車吃兩口才多一隻）。吃槍兵打得遠、吃衝車跑得快、吃砲車打一片、吃其他的更耐打。被吃掉的那一格要空${cn(Z.eat.hold)}手（再選${cn(Z.eat.hold)}次牌），那段時間那種牌也不會來`; },
         beat: '點小地圖看他吃了什麼：是哪種兵，他就暫時練不出那種兵，派怕它的去打',
-        frames: () => [{ cap: '手上三張', cards: [{ art: 'fast', n: base.fast }, { art: 'gun', n: base.gun }, { art: 'wall', n: base.wall }] }, { cap: '衝車拖給槍兵吃', cards: [{ art: 'fast', st: 'food' }, { art: 'gun', st: 'pick' }, { art: 'wall', st: 'off' }] }, { cap: '槍兵也跑得快', cards: [{ st: 'hole', t: `空${cn(Z.eat.hold)}手` }, { art: 'gun', n: base.gun, st: 'grow', t: '跑得快' }, { st: 'new', t: '換新' }] }],
+        frames: () => [{ cap: '手上三張', cards: [{ art: 'fast', n: base.fast }, { art: 'gun', n: base.gun }, { art: 'wall', n: base.wall }] }, { cap: '衝車拖給槍兵吃', cards: [{ art: 'fast', st: 'food' }, { art: 'gun', st: 'pick' }, { art: 'wall', st: 'off' }] }, { cap: '槍兵也跑得快', cards: [{ st: 'hole', t: `空${cn(Z.eat.hold)}手` }, { art: 'gun', was: base.gun, n: base.gun + Z.eat.more.gun[0], st: 'grow', t: '跑得快' }, { st: 'new', t: '換新' }] }],
         why: (X, q) => (X.mouth && X.mouth.e === q && X.petSay ? `${bare(q.name)}吃飽了，${X.petSay()}，放出去` : ''),
-        facts: () => ['可以餵給兵吃；沒餵的就換掉', `不會變多，槍兵每次都 ${base.gun} 隻`],
+        facts: () => ['可以餵給兵吃；沒餵的就換掉', `不會變多；餵了才會，槍兵 ${base.gun} 隻變 ${base.gun + Z.eat.more.gun[1]} 隻`],
         card(X, i) { const L = live(X), q = L && L[i]; if (!q || q.hole || X.old(i) || !X.isFood) return null; const m = X.mouth; if (m && m.f.includes(q)) return { t: '拿去餵了', k: 'dim' }; const pet = X.pet && X.pet(); if (X.isMan(q)) { if (pet && pet.q === q) return { t: `吃了：${X.petSay().split('、')[0]}`, k: 'up' }; return L.some(z => z !== q && X.isFood(z)) ? { t: '把牌拖來餵牠', k: 'dim' } : null; } if (X.isFood(q) && L.some(z => z !== q && X.isMan(z))) return { t: `餵兵→${more9(X.biteSay(q))}`, k: '' }; return null; },
         coach(X) { const L = live(X); if (!L) return null; const pet = X.pet && X.pet(), man = L.findIndex(q => q && X.isMan(q)), hole = L.findIndex(q => q && q.hole), food = L.findIndex((q, i) => q && i !== man && X.isFood(q) && !X.isMan(q)); if (pet && pet.i >= 0 && pet.n) return { k: 'pet', i: pet.i, t: `牠吃了${pet.eat.map(f => bare(f.name)).join('、')}，${X.petSay()}。現在點牠，這隊兵就出來` }; if (hole >= 0) return { k: 'hole', i: hole, t: `${bare(L[hole].name)}被吃掉了，這格再 ${L[hole].b.left} 手才補新牌` }; if (man >= 0 && food >= 0) return { k: 'feed', i: food, t: `不要的牌可以拖到${bare(L[man].name)}上餵牠，牠會${more9(X.biteSay(L[food], L[man]))}` }; return null; },
       },

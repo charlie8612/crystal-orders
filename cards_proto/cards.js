@@ -35,6 +35,7 @@
   U.wrk.cost = 90; /* 太便宜的話貪經濟沒有風險 */ U.wrk.time = 6; B.bar.time = 8; B.lab.cost = 100; B.lab.time = 8; B.exp.time = 28; B.exp.cost = 300; B.tur.time = 9; B.tur.hp = 420; B.tur.hit = { wrk: 18, gun: 18, fast: 18, art: 18, bld: 0 }; /* 12-29 使用者：碉堡好爛（以前 340 血、打 9）。兩座能打光 6 個槍兵，對 12 個換 3 個（tools/sim/fort.js） */ B.exp.hp = 1200; B.hq.hp = 2400; D.razeAll = true; D.loseTech = true; D.mend = { wait: 6, rate: 0.012 }; /* 沒被打 wait 秒後，每秒回幾成：一波沒拆掉，八十幾秒就補滿 */ B.hq.tip = '所有基地都被拆光才算輸。'; /* 12-29 使用者：主堡血太多（以前 7000），一波夠多的兵要偷得掉一座；改成拆光所有主堡才贏 */ B.hq.hit = { wrk: 5, gun: 5, fast: 5, art: 5, bld: 0 }; B.bar.hp = 600;
   D.bell = 0.07; D.bellUp = 3.5; Object.assign(B.exp, { hit: B.hq.hit, range: B.hq.range, every: B.hq.every, quiet: true }); // 躲進基地的工兵會一起開火；敲鐘時三倍半。分基地要有工兵躲著才會開火
   D.watch = [[37, 11], [38, 33], [37, 51]]; D.watchR = 230; D.watchN = 8; B.post = { name: '哨塔', hp: 240, w: 1, h: 1, cost: 0, time: 0, sight: 0 }; /* 打得掉，倒了就不再示警、不能重蓋（12-30 使用者）。八個槍兵約三秒 */ // 哨塔：大部隊過半場就示警，小隊抓不到
+  Object.assign(U.gun, { cost: 70, worth: 50 }); Object.assign(U.fast, { cost: 110, worth: 75 }); Object.assign(U.art, { cost: 160, worth: 150 }); /* worth：一隻兵自己閃躲、挑誰打的時候算多重（sharp.js 那幾支、sim.js 的 aim），那套是照舊價錢學出來的；只漲價，不能讓牠們變膽小、或變成放著工兵不打 */ // 12-29 使用者：產兵太快，一上去就拆光。一張牌的價錢差不多，隻數少一隻（K.lot），所以一隻比較貴（以前 50、75、150）
   U.wrk.squad = [4, 1.2]; // 一批工兵：基本幾秒、每多一個加幾秒
   const S = {
     def: { id: 'def', name: '保守', color: '#4f9dff', group: '守軍', does: '守住自己的基地，哪裡被打就去哪裡' },
@@ -44,14 +45,14 @@
   };
   // steps：這個選項會做的事，每一步是 [種類, 對象, 數量]。par：每一步同時開始，不用等前一步
   const C = {
-    o_push: { name: '二礦前壓', par: true, steps: () => [['units', 'gun', 4], ['units', 'fast', 2], ['march', '', 1]] },
-    o_mass: { name: '爆兵', par: true, steps: () => [['build', 'bar', 1], ['units', 'gun', 4]] },
+    o_push: { name: '二礦前壓', par: true, steps: () => [['units', 'gun', 3], ['units', 'fast', 1], ['march', '', 1]] },
+    o_mass: { name: '爆兵', par: true, steps: () => [['build', 'bar', 1], ['units', 'gun', 3]] },
     o_boom: { name: '加班採礦', par: true, steps: () => [['wrk', 'wrk', 3]] },
-    o_drag: { name: '拉扯消耗', par: true, steps: () => [['units', 'gun', 4], ['units', 'fast', 2]] },
-    o_creep: { name: '前線紮營', par: true, steps: () => [['build', 'bar', 1], ['build', 'tur', 1], ['units', 'gun', 3]] },
-    gun: { name: '槍兵', multi: true, steps: () => [['units', 'gun', 4]] },
-    fast: { name: '衝車', multi: true, steps: () => [['units', 'fast', 3]] },
-    art: { name: '砲車', multi: true, steps: () => [['units', 'art', 2]] },
+    o_drag: { name: '拉扯消耗', par: true, steps: () => [['units', 'gun', 3], ['units', 'fast', 1]] },
+    o_creep: { name: '前線紮營', par: true, steps: () => [['build', 'bar', 1], ['build', 'tur', 1], ['units', 'gun', 2]] },
+    gun: { name: '槍兵', multi: true, steps: () => [['units', 'gun', K.lot.gun]] },
+    fast: { name: '衝車', multi: true, steps: () => [['units', 'fast', K.lot.fast]] },
+    art: { name: '砲車', multi: true, steps: () => [['units', 'art', K.lot.art]] },
     wrk: { name: '補工兵', steps: () => [] },                                                        // 幾個由空位決定
     exp: { name: '開礦', par: true, steps: () => [['wrk', 'wrk', 4], ['build', 'exp', 1]] },          // 練工兵和蓋下一座礦是同一件事
     camp: { name: '蓋兵營', steps: () => [['build', 'bar', 1]] },
@@ -61,8 +62,8 @@
     scout: { name: '偵察', steps: st => (st === 'atk' ? [['scan', 'hq', 1]] : [['units', 'gun', 2]]) },
     all: { name: '總動員', steps: () => [] },
     o_greed: { name: '大開礦', par: true, steps: () => [['wrk', 'wrk', 3]] },
-    o_raid: { name: '車隊騷擾', par: true, steps: () => [['units', 'fast', 4], ['wrk', 'wrk', 1]] },
-    o_rush: { name: '單礦前壓', par: true, steps: () => [['units', 'gun', 7], ['march', '', 1]] },
+    o_raid: { name: '車隊騷擾', par: true, steps: () => [['units', 'fast', 3], ['wrk', 'wrk', 1]] },
+    o_rush: { name: '單礦前壓', par: true, steps: () => [['units', 'gun', 5], ['march', '', 1]] },
     o_wall: { name: '碉堡穩守', par: true, steps: () => [['build', 'tur', 2], ['units', 'gun', 2], ['wrk', 'wrk', 1]] },
     o_tech: { name: '科技直上', par: true, steps: () => [] },
     o_full: { name: '戰術', par: true, steps: () => [] }, // 兵力滿的時候用：只做不用人口的部分
@@ -70,15 +71,15 @@
   // way：方向，同一手三張一定不同方向。戰術：0:40 第一次，之後每三分鐘選一次。馬上送一點東西，再加 90 秒的加成。m＝傾向（正：進攻、負：發育防守）；need：什麼時候才會出現
   const open = {
     greed: { way: 'eco', m: -1, gain: 50, perk: '90 秒內開礦省 50', slot: 0, kind: 'eco', art: 'exp', name: '大開礦', line: '＋3 工兵，沒有兵', more: '錢最多，怕早打', beat: '他把錢拿去開礦，兵比較少：趁早打過去，或偷他的工兵' },
-    raid: { way: 'har', m: 0.7, gain: 1, buf: { spd: 0 }, perk: '90 秒內衝車每隊多 1 台', slot: 0, kind: 'har', art: 'fast', name: '車隊騷擾', line: '4 台車偷工兵＋1 工兵', more: '拖慢他，怕碉堡', beat: '他會一直來偷工兵：礦區放碉堡，多練槍兵' },
-    rush: { way: 'atk', m: 1, gain: 1, need: c => c.nb < 2, perk: '90 秒內槍兵每隊多 1 個', slot: 1, kind: 'atk', art: 'go', name: '單礦前壓', line: '＋7 槍兵，全軍出擊', more: '不開礦，賭他沒兵', dir: true, beat: '他很早就打過來：先守住，他後面會沒錢' },
+    raid: { way: 'har', m: 0.7, gain: 1, buf: { spd: 0 }, perk: '90 秒內衝車每隊多 1 台', slot: 0, kind: 'har', art: 'fast', name: '車隊騷擾', line: '3 台車偷工兵＋1 工兵', more: '拖慢他，怕碉堡', beat: '他會一直來偷工兵：礦區放碉堡，多練槍兵' },
+    rush: { way: 'atk', m: 1, gain: 1, need: c => c.nb < 2, perk: '90 秒內槍兵每隊多 1 個', slot: 1, kind: 'atk', art: 'go', name: '單礦前壓', line: '＋5 槍兵，全軍出擊', more: '不開礦，賭他沒兵', dir: true, beat: '他很早就打過來：先守住，他後面會沒錢' },
     wall: { way: 'def', m: -0.7, gain: 1, perk: '90 秒內碉堡多 1 座', slot: 1, kind: 'army', art: 'tur', name: '碉堡穩守', line: '2 碉堡 2 槍兵 1 工兵', more: '擋搶攻，出擊晚', beat: '他把錢蓋成碉堡：前期別硬打，多開礦，再用砲車轟' },
-    tech: { way: 'tech', m: -0.2, gain: 50, need: c => c.lab, perk: '90 秒內研究省 50', slot: 2, kind: 'spy', art: 'lab', name: '科技直上', line: '研究一條＋4 槍兵', more: '能力最早，兵少', sub: 'tech', beat: '他把錢花在研究，兵比較少：研究好之前打過去' },
-    push: { way: 'atk', m: 1, buf: { spd: 0.15, atk: 0.1 }, need: c => c.nb > 1, perk: '90 秒內部隊跑快 15%、傷害 +10%', kind: 'atk', art: 'go', name: '二礦前壓', line: '＋4 槍兵 2 衝車，全軍出擊', more: '邊賺錢邊壓', dir: true },
-    mass: { way: 'army', m: 0.5, buf: { train: 0.4 }, perk: '90 秒內練兵快 40%', kind: 'army', art: 'bar', name: '爆兵', line: '送 1 座兵營＋4 槍兵', more: '兵海，要有錢' },
+    tech: { way: 'tech', m: -0.2, gain: 50, need: c => c.lab, perk: '90 秒內研究省 50', slot: 2, kind: 'spy', art: 'lab', name: '科技直上', line: '研究一條＋3 槍兵', more: '能力最早，兵少', sub: 'tech', beat: '他把錢花在研究，兵比較少：研究好之前打過去' },
+    push: { way: 'atk', m: 1, buf: { spd: 0.15, atk: 0.1 }, need: c => c.nb > 1, perk: '90 秒內部隊跑快 15%、傷害 +10%', kind: 'atk', art: 'go', name: '二礦前壓', line: '＋3 槍兵 1 衝車，全軍出擊', more: '邊賺錢邊壓', dir: true },
+    mass: { way: 'army', m: 0.5, buf: { train: 0.4 }, perk: '90 秒內練兵快 40%', kind: 'army', art: 'bar', name: '爆兵', line: '送 1 座兵營＋3 槍兵', more: '兵海，要有錢' },
     boom: { way: 'eco', m: -0.8, buf: { inc: 0.25 }, perk: '90 秒內收入 +25%', kind: 'eco', art: 'inc', name: '加班採礦', line: '＋3 工兵', more: '賺最快，怕騷擾' },
-    drag: { way: 'atk', m: 0.4, buf: { def: 0.12, heal: 0.04 }, need: c => c.army > 5, perk: '90 秒內少受 12% 傷害，沒打架會補血', kind: 'atk', art: 'poke', name: '拉扯消耗', line: '＋4 槍兵 2 衝車', more: '適合邊打邊退' },
-    creep: { way: 'atk', m: 0.6, buf: { atk: 0.05 }, need: c => !c.fort && c.army > 3, perk: '新兵從前線出來，傷害 +5%', kind: 'atk', art: 'fort', name: '前線紮營', line: '送前線堡壘＋3 槍兵', more: '離他家近，好施壓', dir: true, pins: true },
+    drag: { way: 'atk', m: 0.4, buf: { def: 0.12, heal: 0.04 }, need: c => c.army > 5, perk: '90 秒內少受 12% 傷害，沒打架會補血', kind: 'atk', art: 'poke', name: '拉扯消耗', line: '＋3 槍兵 1 衝車', more: '適合邊打邊退' },
+    creep: { way: 'atk', m: 0.6, buf: { atk: 0.05 }, need: c => !c.fort && c.army > 3, perk: '新兵從前線出來，傷害 +5%', kind: 'atk', art: 'fort', name: '前線紮營', line: '送前線堡壘＋2 槍兵', more: '離他家近，好施壓', dir: true, pins: true },
   };
   const tech = {
     stim: { name: '藥劑', art: 'stim', lv: [['槍兵射快、跑快', '適合早點打'], ['沒挨打就回血', '越打越耐打']] },
@@ -92,8 +93,9 @@
     // 打不打得贏（P9）：沒看到的兵也算一份（這時候一般人有多少兵，乘 part），比兵力、誰剋誰、升級、看過的碉堡、到目前誰賺。far：差好幾倍時再加重。賺的機會 mid 以上寫「稍微佔上風」（hi 以上是最有把握的，只用來決定哪一格發亮，字一樣），lo 以下寫「他比較強」，中間是「差不多」。
     // 這些數字是機器人整場對局量出來的；改了兵、副官或平衡，要重跑 tests/claim.js（FIT=1 會重新算一組）
     sure: { part: 0.8, base: 400, grow: 1.4, top: 850, mix: { gun: 0.65, fast: 0.35 }, size: 0.65, far: 2, good: 2.1, up: 0.32, tur: -0.08, score: 0.55, c: -0.16, hi: 0.65, mid: 0.57, lo: 0.42 },
+    lot: { gun: 3, fast: 2, art: 2 }, // 一張練兵牌（一隊）幾隻（以前 4、3、2）。只寫在這裡：牌、疊家的倍數、副官算價錢、說明的字都讀它
     off: 0.1, offMax: 0.3,           // 同一種兵一次多練幾隊，每多一隊便宜 10%
-    train: { gun: 7, fast: 8, art: 11, all: 9 }, batch: 250, // 一座兵營一次只練一隊，整隊一起出來；總動員時每座兵營最多花 batch 元
+    train: { gun: 8, fast: 10, art: 14, all: 0.75 }, batch: 300, perBar: 9, incFast: 80, incSee: 3.4, // perBar：每秒收入每多幾元就建議多一座兵營（以前 13）；incFast：升級採集幾秒內回本就常常發到，incSee 是那時的權重（以前最多 1.8）。 一隻要練幾秒：牌上隻數越多就練越久（以前不管幾隻，一隊都是 7、8、11 秒，疊家和養家一次六隻也一樣快）。all：總動員快多少（幾倍時間）。一座兵營一次只練一隊，整隊一起出來；總動員時每座兵營最多花 batch 元
     pick: { life: 10, read: 6, grace: 0.45, gap: 0.45, sos: 20, most: 6, leave: 4, same: 0.85, flat: 0.6, twice: 0.3, fill: 1.2, firm: 18, small: 0.5, redrop: 9, pity: 1, blank: 1.2, stay: 2, won: 45, chase: 20, flip: 5, hit: 100, stay2: [2, 0.2], bold: 2.4, route: 40, every: 180, last: 90, few: 5, aid: 25, warn: [0.6, 50] }, // flip：同一格意思相反的兩張至少隔幾秒；hit：家裡來了多少錢的兵算被打，牌要換成能守的；blank：上排一張離開後那格空幾秒；stay：至少停幾秒；won：打贏後幾秒內下排都容易給出擊；chase：上排的「趁勝追擊」只給這幾秒；stay2：空投至少留幾個、幾成看家，傾向超過 bold 就不留
     // 三選一：一手牌幾秒（選了、取消、存錢、選地點都不會改）、出事換牌後至少留幾秒看（一手最多一次）、換牌後幾秒內點的算剛才那張、選完隔多久、警報多久才能再換、一次最多幾隊、出擊留幾個守家；route 幾秒後選主路線；工兵少於 few 個時，補一個只要 aid 元
     // 傾向：選一張牌就往進攻（正）或發育防守（負）加分，舊的先打折；分數越高，出擊騷擾越容易發到，越低就越多經濟和碉堡
@@ -113,11 +115,11 @@
     duel: { more: 1.35, wait: 0.3, see: 330, tur: 100, fire: 0.6, step: 60, out: 1.3, stare: 2.5, cols: 16, bull: 2, look: 0, fear: { tur: { gun: 0.42, fast: 0.13, art: 0.13 }, base: 0.6 } }, // 正面開打（B3）：比他多幾倍才整隊壓上去；碰到人幾秒後才算（至少過一拍）；算他多少人時看多遠；一座碉堡抵多少錢；幾成的人打得到就不再往前；每半秒往前推幾步；拉扯時他比我多幾倍才拉開；兩邊互看幾秒不開火就要決定壓上或退；開打前排開時一排最多幾個；玩家按了壓上而且比附近的人多幾倍，就邊走邊打不停。look：往前推的隊伍要不要「看一步」（0＝不要，大家照隊形一起往前，不然前後散成兩截）。fear：守家的「看一步」時怕挨打的程度打幾折，靠著碉堡（三種兵分開：射手會往後躲，衝獸和砲獸站定）／只靠基地。1＝照常往後躲，守方會幾乎全贏；太小就跟著對手走出碉堡射程，碉堡等於白蓋，純射手一場都守不住
     scan: 75, allMin: 150, maxBar: 6, maxTur: 6, maxPlans: 6,
     styles: { // 電腦的五種打法：pre 是選路線前愛選什麼、dig 是什麼時候開第二座礦（幾秒後、有幾個兵、幾座碉堡；有好幾種就隨機挑）
-      rush: { open: 'rush', name: '單礦前壓', like: { go: 0.6, poke: 0.6, duo: 0.8, gun: 0.6, fast: 0.4, exp: -0.4 }, brave: 0.85, pre: { gun: 1.2, camp: 1.6, wrk: -1, inc: -1 }, dig: [{ at: 75, n: 8 }] },
-      macro: { open: 'greed', name: '大開礦', like: { exp: 0.8, inc: 0.8, wrk: 0.6 }, brave: 1.35, pre: { gun: 1.6, camp: 0.6 }, dig: [{ n: 6 }, { n: 6, tur: 1 }, { n: 8 }] },
-      tech: { open: 'tech', name: '科技直上', like: { tech: 1.6, drop: 0.8, art: 0.6 }, brave: 1.05, pre: { gun: 0.8, wall: 0.6 }, dig: [{ n: 4, at: 25 }] },
-      raid: { open: 'raid', name: '車隊騷擾', like: { raid: 1.6, fast: 0.4 }, brave: 1.1, pre: { fast: 1.2 }, dig: [{ n: 3, at: 15 }] },
-      wall: { open: 'wall', name: '碉堡穩守', like: { wall: 0.3, inc: 0.4, exp: 0.4, art: 0.6 }, brave: 1.3, pre: { wall: 1.2, gun: 0.6 }, dig: [{ tur: 2, n: 4 }] },
+      rush: { open: 'rush', name: '單礦前壓', like: { go: 0.6, poke: 0.6, duo: 0.8, gun: 0.6, fast: 0.4, exp: -0.4 }, brave: 0.85, pre: { gun: 1.2, camp: 1.6, wrk: -1, inc: -1 }, dig: [{ at: 75, n: 6 }] },
+      macro: { open: 'greed', name: '大開礦', like: { exp: 0.8, inc: 0.8, wrk: 0.6 }, brave: 1.35, pre: { gun: 1.6, camp: 0.6 }, dig: [{ n: 4 }, { n: 4, tur: 1 }, { n: 6 }] },
+      tech: { open: 'tech', name: '科技直上', like: { tech: 1.6, drop: 0.8, art: 0.6 }, brave: 1.05, pre: { gun: 0.8, wall: 0.6 }, dig: [{ n: 3, at: 25 }] },
+      raid: { open: 'raid', name: '車隊騷擾', like: { raid: 1.6, fast: 0.4 }, brave: 1.1, pre: { fast: 1.2 }, dig: [{ n: 2, at: 15 }] },
+      wall: { open: 'wall', name: '碉堡穩守', like: { wall: 0.3, inc: 0.4, exp: 0.4, art: 0.6 }, brave: 1.3, pre: { wall: 1.2, gun: 0.6 }, dig: [{ tur: 2, n: 3 }] },
     },
     diffs: { // 12-29 使用者：電腦跟人用同樣的按鈕、同樣的副官和規則。難度差三件事：收入幾倍（inc，使用者說可以拿來分難度）、想多久、多常按錯。wait：每次選擇之間想幾秒。slip：多常隨便選。calm：幾秒前不會主動打過來。feed：電腦是吃家的時候，幾成的手會想到要餵（沒寫就是每一手都想）
       easy: { name: '新手', wait: [5, 8], slip: 0.45, inc: 0.8, calm: 120, feed: 0.5, desc: '收入八折，想很久，前兩分鐘不會打過來' },
@@ -134,12 +136,12 @@
     beat: 6,                         // 節拍：離上一次消化或長大不到幾秒，這一手就不再算
     kit9: ['inc', 'tech', 'up', 'wall', 'all'], // 新三族先只用普通的牌（種族牌第二階段才做）
     eat: { id: 'eat', name: '吃家', /* 字在 racetext.js */ color: '#ff9a4d',
-      max: 2, hold: 2, far: 1.28, bite: 58, spd: 1.245, quick: 0.895, splash: { r: 24, part: 0.21, most: 2 }, tough: [0.895, 0.804], // 一隊最多吃幾張（只給畫面看，規則本來就是兩張）；空幾手；射程幾倍、衝車咬多遠；速度幾倍、出手間隔幾倍；濺多大圈、幾成傷、最多幾個；吃一張／兩張別的，受傷剩幾成
-      val: { far: 1.126, spd: 1.084, splash: 1.126, tough: [1.126, 1.252] } }, // 副官估輸贏時，有本事的兵大約值幾倍（量出來的）
+      max: 2, hold: 1, more: { gun: [1, 2], fast: [1, 2], art: [0, 1] }, far: 1.38, bite: 62, spd: 1.28, quick: 0.84, splash: { r: 24, part: 0.32, most: 2 }, tough: [0.84, 0.7], // 一隊最多吃幾張（只給畫面看，規則本來就是兩張）；空幾手（以前 2：越餵越沒有工兵和採集可以選，餵比不餵還差）；吃一口、兩口多幾隻；射程幾倍、衝車咬多遠；速度幾倍、出手間隔幾倍；濺多大圈、幾成傷、最多幾個；吃一張／兩張別的，受傷剩幾成
+      val: { far: 1.18, spd: 1.14, splash: 1.18, tough: [1.18, 1.4] } }, // 副官估輸贏時，有本事的兵大約值幾倍（量出來的）
     raise: { id: 'raise', name: '養家', /* 字在 racetext.js */ color: '#a6d94f',
       grass: ['gun', 'fast', 'wrk', 'inc'], tree: ['art', 'wall'], size: ['小', '中', '大', '特大'], // 三步的、四步的（只在程式裡這樣叫，畫面上不寫）
       beat: 0, // 養家自己的節拍：離上一次長大不到幾秒，這一手就不長。0＝每選一次都長（字怎麼寫就怎麼做）
-      gun: [3, 5, 6], fast: [2, 4, 5], art: [2, 2, 3, 4], artHp0: 0.75, wrk: [0, 1, 2], inc: [0.2, 0.25, 0.3], wall: { n: [2, 2, 3, 3], hp: [0.85, 1, 1.25, 1.25], far: [1, 1, 1.08, 1.08] }, // 每一步的份量
+      gun: [2, 4, 5], fast: [1, 3, 4], art: [2, 2, 3, 4], artHp0: 0.75, wrk: [0, 1, 1], inc: [0.2, 0.22, 0.25], wall: { n: [2, 2, 3, 3], hp: [0.85, 1, 1.25, 1.25], far: [1, 1, 1.08, 1.08] }, // 每一步的份量
       small: true, // 選不會長的牌（救急、蓋兵營、科技）不算一手：另外兩張不長也不謝。防「一直墊便宜的」
       tall: { hp: [0.85, 1, 1.25, 1.25], far: [1, 1, 1.08, 1.08], train: [1, 1, 1, 1] }, // sim.js 蓋房子用，跟上面 wall 同一組數字
       stomp: { r: 40, sec: 1.5, every: 15 }, rack: { at: [7, 3] } }, // 踩苗：多近、站幾秒、整排幾秒一次；三棵苗離主基地幾格、間隔幾格
@@ -148,8 +150,8 @@
     stack: { id: 'stack', name: '疊家', /* 字在 racetext.js */ color: '#c79bff',
       kinds: ['gun', 'fast', 'art', 'wrk', 'inc', 'wall'], // 哪些會疊
       mult: [1, 1.3, 1.6], after: 'rest' }, // 連著選第 1、2、3 次，各拿到平常的幾倍；選滿之後：rest＝那種先不出現，要先選一張別的（again＝從第 1 次再來、stay＝一直是最高倍，量過才選 rest）
-    wit: { wait: 5, pile: 0.45, beat: { on: 1, least: 250, tur: 2, wall: 1.6, tech: 1.6, art: 1, from: 700, bad: 3, early: 60, inc: 1.2 }, taste: { gun: 0.5, fast: -0.4 }, fear: { on: 1, tur: 200, most: 1.2, wall: 1.6, eco: 0.8, dig: 250, near: 150, card: 0 }, stack: { size: 2, later: [0.5, 0.35, 0.1] }, tied: 0.6, belly: 0.8, grown: 0.5, post: 190, // 電腦：對上撿家至少想幾秒；被套住的、他練不出來的、他正在養的，各加幾分；對上吃家主力停在中線後面多遠
-      eat: { far: [0.6, 0.55], spd: 0.55, splash: 0.6, tough: 0.4, slot: [0.3, 0.45, 0.6], last: 1.5, good: 2.6, miss: 0.35, two: 0.05 },
+    wit: { wait: 5, pile: 0.45, beat: { on: 1, least: 250, tur: 2, wall: 1.6, tech: 1.6, art: 1, from: 700, bad: 3, early: 60, inc: 1.2, back: 80 }, taste: { gun: 0.5, fast: -0.4 }, fear: { on: 1, tur: 200, most: 1.2, wall: 1.6, eco: 0.8, dig: 250, near: 150, card: 0 }, stack: { size: 2, later: [0.5, 0.35, 0.1] }, tied: 0.6, belly: 0.8, grown: 0.5, post: 190, // 電腦：對上撿家至少想幾秒；被套住的、他練不出來的、他正在養的，各加幾分；對上吃家主力停在中線後面多遠
+      eat: { far: [0.6, 0.55], spd: 0.55, splash: 0.6, tough: 0.4, slot: [0.3, 0.45, 0.6], last: 1.5, good: 2.6, miss: 0.35, two: 0.05, more: 1.5, pull: 0.2 },
       raise: { size: 1.6, wait: 0.7, lost: 0.6, ripe: 0, idle: 0, near: 1.2 }, rope: { now: 0.4, front: 0.9, busy: 0.4, odds: 0.7, wait: 0.5, lock: [0.15, 1.2] } }, // 撿家：到貨不用等值幾分；落空＝晚幾秒才買得到自己那張；錢卡在繩子上
     rich: { at: 600, small: 250, use: 0.7, most: 4, wait: 1.5 }, // 錢超過 at，三張卻都不到 small 元：練兵那張換成一次多練幾隊（花掉手上幾成、最多幾隊、換牌後幾秒才換）
     // 交戰拉長：打在兵、工兵、房子身上的傷害打幾折，tur＝碉堡和基地打兵。有人選種族的場次才用，三族一樣

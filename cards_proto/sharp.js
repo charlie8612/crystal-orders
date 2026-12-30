@@ -20,8 +20,8 @@
   const FOUR = { front: 1, kite: 1, hold: 1, dive: 1 }, BASE = { gun: 1, fast: 1, art: 1 }, H = (x, y) => Math.sqrt(x * x + y * y);
   const kin = (k, U) => (BASE[k] ? k : BASE[(U[k] || {}).like] ? U[k].like : (U[k] || {}).range < 30 ? 'fast' : 'gun');
   // 打到底誰會贏：大於 1 是我。剋制和血量都算
-  const sum = (l, U) => { const q = { v: 0, t: 0, n: {}, c: {} }; for (const u of l) { const d = U[u.k]; if (!d.hit) continue; q.v += d.cost * (0.35 + 0.65 * u.hp / u.max); q.t += d.cost; q.n[u.k] = (q.n[u.k] || 0) + 1; q.c[u.k] = (q.c[u.k] || 0) + d.cost; } return q; };
-  const pow = (a, b, U) => { let d = 0; for (const i in a.n) for (const j in b.n) d += a.n[i] * (U[i].hit[j] || 0) / U[i].every / U[j].hp * U[j].cost * (U[i].splash ? 1.6 : 1) * b.c[j] / b.t; return d * a.v; };
+  const sum = (l, U) => { const q = { v: 0, t: 0, n: {}, c: {} }; for (const u of l) { const d = U[u.k]; if (!d.hit) continue; q.v += (d.worth ?? d.cost) * (0.35 + 0.65 * u.hp / u.max); q.t += (d.worth ?? d.cost); q.n[u.k] = (q.n[u.k] || 0) + 1; q.c[u.k] = (q.c[u.k] || 0) + (d.worth ?? d.cost); } return q; };
+  const pow = (a, b, U) => { let d = 0; for (const i in a.n) for (const j in b.n) d += a.n[i] * (U[i].hit[j] || 0) / U[i].every / U[j].hp * (U[j].worth ?? U[j].cost) * (U[i].splash ? 1.6 : 1) * b.c[j] / b.t; return d * a.v; };
   const odds = (U, M, Z) => { const a = sum(M, U), b = sum(Z, U); return !b.t ? 9 : !a.t ? 0 : Math.min(9, Math.sqrt(pow(a, b, U) / (pow(b, a, U) || 1e-9))); };
 
   // 換招：看眼前這一團，這群人現在該用哪一招。換了至少做 aT 秒，不會一直跳
@@ -38,7 +38,7 @@
     const U = c.U, S = c.shells.filter(q => q.t < 1), T = p.yT, t = c.t, k = Math.min(Z.length, N), fr9 = c.fear ?? 1, W = p.yR * (c.press ? p.yPr : 1) * Math.max(0.2, 1 + p.yO * (1 - Math.min(2, m.od))), old = m.z || (m.z = new Map()), mem = m.u || (m.u = new Map()), kinds = {}; let kn = 0;
     for (let j = 0; j < k; j++) { // 每個敵人剛剛怎麼走，猜他一步之後在哪
       const z = Z[j], D = U[z.k]; let q = old.get(z.id), vx = 0, vy = 0; if (q) { const d = t - q.t; if (d > 0.05 && d < 0.5) { vx = q.vx * 0.5 + (z.x - q.x) / d * 0.5; vy = q.vy * 0.5 + (z.y - q.y) / d * 0.5; } } else old.set(z.id, (q = { t, x: 0, y: 0, vx: 0, vy: 0 })); q.t = t; q.x = z.x; q.y = z.y; q.vx = vx; q.vy = vy;
-      const r = c.range(z); ex[j] = z.x + vx * T * p.yV; ey[j] = z.y + vy * T * p.yV; er[j] = z.r; eg[j] = r; em[j] = D.min || -99; eh[j] = r + (r < 30 ? D.spd * T : 0) + p.ySlack; el[j] = z.hp; en[j] = 0; ea[j] = D.cost / z.max * (1 + p.yL * (1 - z.hp / z.max)); eb[j] = D.cost * 0.5;
+      const r = c.range(z); ex[j] = z.x + vx * T * p.yV; ey[j] = z.y + vy * T * p.yV; er[j] = z.r; eg[j] = r; em[j] = D.min || -99; eh[j] = r + (r < 30 ? D.spd * T : 0) + p.ySlack; el[j] = z.hp; en[j] = 0; ea[j] = (D.worth ?? D.cost) / z.max * (1 + p.yL * (1 - z.hp / z.max)); eb[j] = (D.worth ?? D.cost) * 0.5;
     }
     if (gap.length < L.length * k) gap = F(L.length * k * 2); // 每一隻到每個敵人的距離，順便數每個敵人的射程裡有我們幾個人
     for (let i = 0, a = 0; i < L.length; i++) { const u = L[i], x = u.x, y = u.y, r = u.r; for (let j = 0; j < k; j++, a++) { const dx = x - ex[j], dy = y - ey[j], g = (gap[a] = Math.sqrt(dx * dx + dy * dy) - r - er[j]); if (g <= eg[j] + 12) en[j]++; } }
@@ -46,7 +46,7 @@
     for (let i9 = 0; i9 < L.length; i9++) {
       const u = L[i9], o9 = i9 * k, d0 = U[u.k], hit = d0.hit; if (!hit) continue; let q0 = 1e9; for (let j = 0; j < k; j++) if (gap[o9 + j] < q0) q0 = gap[o9 + j]; if (q0 > p.yF) continue;
       let K = kinds[u.k]; if (!K) { K = kinds[u.k] = pool[kn] || (pool[kn] = { out: F(N), in: F(N), car: false }); kn++; K.car = kin(u.k, U) === 'fast'; K.fr = typeof fr9 === 'number' ? fr9 : fr9[kin(u.k, U)] ?? 1; for (let j = 0; j < k; j++) { const D = U[Z[j].k]; K.out[j] = hit[Z[j].k] || 0; K.in[j] = D.hit ? (D.hit[u.k] || 0) / D.every * en[j] : 0; } } // 這種兵打每個敵人多痛、被打多痛
-      const cm = u.cmd, R0 = c.range(u), R1 = R0 - 1, mn = d0.min || -99, v = d0.spd * T, bx = cm.x == null ? 0 : cm.x - u.x, by = cm.x == null ? 0 : cm.y - u.y, bl = H(bx, by), rd = u.cd <= T ? 1 : Math.max(0, 1 - (u.cd - T) / 0.4), RK = W * K.fr * (arty ? (K.car ? p.yCa : p.yGa) : 1) * T / u.max * d0.cost * (1 + p.yH * (1 - u.hp / u.max)), hv = v + 0.01;
+      const cm = u.cmd, R0 = c.range(u), R1 = R0 - 1, mn = d0.min || -99, v = d0.spd * T, bx = cm.x == null ? 0 : cm.x - u.x, by = cm.x == null ? 0 : cm.y - u.y, bl = H(bx, by), rd = u.cd <= T ? 1 : Math.max(0, 1 - (u.cd - T) / 0.4), RK = W * K.fr * (arty ? (K.car ? p.yCa : p.yGa) : 1) * T / u.max * (d0.worth ?? d0.cost) * (1 + p.yH * (1 - u.hp / u.max)), hv = v + 0.01;
       // 分三種敵人：怎麼走都打得到他、怎麼走都躲不掉他（只算一次）；走一步就會改變的（每個方向都算）；一步之內碰不到的（只記最近的）
       let n = 0, all = false, sh0 = 0, sh9 = 0, pt0 = -1, fz = 1e9, fx = 0, fy = 0, fr = 0;
       for (let j = 0; j < k; j++) {

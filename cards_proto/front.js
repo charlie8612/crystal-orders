@@ -3,7 +3,7 @@
 // 正面會戰：雙方差不多時正面撞上，把會戰打到最好
 const P={low:1.5,kill:0.6,D:0.97,Da:0.6,aD:0.9,band:8,see:260,look:110,grp:60,weak:0.4,wD:1.25,dead:0.15,lead:0.134,
   go:0.8,back:30,fd:0.08,fcap:3,guard:110,fg:4,dodge:3,row:20,arc:300,form:115,step:24,ag:1.5,ef:2,er:120}; // ag、ef、er：砲車和護衛的分工（待辦 47）
-const BASE={gun:1,fast:1,art:1},kin=(k,U)=>BASE[k]?k:BASE[(U[k]||{}).like]?U[k].like:(U[k]||{}).range<30?'fast':'gun',cst=(k,U)=>(U[k]||{}).cost||50; // 新牌的兵：動作照牌檔寫的 like（像哪一種）；沒寫價錢當 50
+const BASE={gun:1,fast:1,art:1},kin=(k,U)=>BASE[k]?k:BASE[(U[k]||{}).like]?U[k].like:(U[k]||{}).range<30?'fast':'gun',cst=(k,U)=>(U[k]||{}).worth||(U[k]||{}).cost||50; // 新牌的兵：動作照牌檔寫的 like（像哪一種）；沒寫價錢當 50
 const H=(x,y)=>Math.sqrt(x*x+y*y); // 不用 Math.hypot：各家瀏覽器最後一位可能不同，重播會對不上
 // ---------- 共用小工具（可以直接抄） ----------
 const mid=L=>{let x=0,y=0;for(const u of L){x+=u.x;y+=u.y}return{x:x/L.length,y:y/L.length}};

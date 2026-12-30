@@ -39,7 +39,7 @@
   // ---------- 登記一張牌 ----------
   DECK.add = c => {
     all[c.id] = c; if (c.acts) { const f = c.acts; c.acts = function (S) { return (f.call(this, S) || []).map(DECK.able).filter(q => !q.who || q.who().length); }; } list.push(c); list.sort((a, b) => LIST.indexOf(a.id) - LIST.indexOf(b.id)); c.cid = 'c_' + c.id; // cid：在下排、副官那邊用的代號，跟兵種代號分開
-    if (c.unit) { const n = c.unit.n || 1; U[c.id] = { name: c.name, cost: Math.round(c.cost / n), supply: 2, time: 8, r: 8, sight: 190, every: 1, range: 14, good: [], like: 'gun', deck: c, ...c.unit }; K.train[c.id] = U[c.id].time; }
+    if (c.unit) { const n = c.unit.n || 1; U[c.id] = { name: c.name, cost: Math.round(c.cost / n), supply: 2, time: 8, r: 8, sight: 190, every: 1, range: 14, good: [], like: 'gun', deck: c, ...c.unit }; K.train[c.id] = U[c.id].time / n; /* 一隻練幾秒 */ }
     if (c.bld) B[c.id] = { ...B.tur, name: c.name, cost: c.cost, like: 'tur', deck: c, ...c.bld };
     if (c.unit && (!c.buy || c.pins)) K.C[c.cid] = { name: c.name, multi: true, steps: () => [['units', c.id, c.unit.n || 1]] }; else if (c.bld) K.C[c.cid] = { name: c.name, multi: true, steps: () => [['build', c.id, 1]] };
     for (const d of [...Object.values(U), ...Object.values(B)]) if (typeof d.hit === 'number') { const v = d.hit; d.hit = { gun: v, fast: v, art: v, wrk: v, bld: v }; } // hit 可以只寫一個數字

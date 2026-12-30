@@ -9,7 +9,7 @@
 (function (root) {
   const node = typeof module !== 'undefined', K = node ? require('./cards.js') : root.CARDS, R = node ? require('../rts_proto/sim.js') : root.RTS, D = R.D, U = D.units;
   const init = api => { api.way.stack = (T, { g, P, X, o, p, plus }) => {
-    const Z = K.race.stack, TOP = Z.mult.length - 1, x9 = (n, s) => Math.round(n * Z.mult[s] + 1e-6), one = { gun: 4, fast: 3, art: 2 }, man = q => !!q && !!U[q.id] && q.id !== 'wrk'; let k = null, pile = null, first = true, mine = false; p.pile = null; // pile = { id, n 連著選了幾次, i 在第幾格, q 手上那張（選滿了、現在做不到就沒有） }
+    const Z = K.race.stack, TOP = Z.mult.length - 1, x9 = (n, s) => Math.round(n * Z.mult[s] + 1e-6), one = K.lot, man = q => !!q && !!U[q.id] && q.id !== 'wrk'; let k = null, pile = null, first = true, mine = false; p.pile = null; // pile = { id, n 連著選了幾次, i 在第幾格, q 手上那張（選滿了、現在做不到就沒有） }
     const can = q => !!q && !q.aid && !q.open && !q.deck && !q.few && q.kind !== 'sos' && Z.kinds.includes(q.id);
     const shape = (q0, s) => { // 把一張普通的牌變成第 s＋1 次的樣子。q.base 留著原本那張
       const q = q0.base || q0, n = q.n9 || 1, more = q.more9 || 0, z = { ...q, base: q, lay: s, on9: false };
